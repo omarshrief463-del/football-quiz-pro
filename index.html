@@ -277,7 +277,7 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v15.1 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v16.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -537,9 +537,9 @@ async function finishSecureRound(){
  }catch(e){$("feedback").textContent=e.message;$("next").disabled=false;}
 }
 function start(cat="الكل",daily=false,stageNum=null){category=cat;mode=daily?"daily":"normal";currentStage=stageNum||0;let d=load();let pool=BANK.filter(q=>(cat==="الكل"||q.c===cat)&&(!stageNum||q.d===stageNum)&&(!!stageNum||!d.seen.includes(q.q)));
-if(daily){let day=[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,"0"),String(new Date().getDate()).padStart(2,"0")].join("-");if(d.daily===day){$("notice").textContent="لقد لعبت تحدي اليوم بالفعل. ارجع غداً لتحدٍ جديد!";return;}pool=BANK.filter(q=>!d.seen.includes(q.q));}
+if(daily){let day=[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,"0"),String(new Date().getDate()).padStart(2,"0")].join("-");if(d.daily===day){$("notice").textContent="لقد لعبت تحدي اليوم بالفعل. ارجع غداً لتحدٍ جديد!";return;}pool=BANK.slice();let seed=[...day].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);for(let i=pool.length-1;i>0;i--){seed=(seed*1664525+1013904223)>>>0;const j=Math.floor(seed/4294967296*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}}
 if(!pool.length){$("notice").textContent="خلصت كل أسئلة هذا التصنيف في النسخة الحالية! جرّب تصنيفاً آخر.";return;}
-pool.sort(()=>Math.random()-.5);questions=pool.slice(0,Math.min(stageNum?25:10,pool.length));index=0;score=0;correct=0;
+if(!daily)pool.sort(()=>Math.random()-.5);questions=pool.slice(0,Math.min(stageNum?25:10,pool.length));index=0;score=0;correct=0;
 $("home").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");playSound("start");showQuestion();}
 function startStage(n){let d=load();if(n>d.unlockedStage)return;start("الكل",false,n);}
 function showQuestion(){clearInterval(timer);answered=false;hintUsed=false;seconds=20;let wallet=load();$("hintBtn").textContent=`💡 مساعدة (${wallet.hints||0})`;document.querySelector(".timer").classList.remove("danger");let q=questions[index];$("roundLabel").textContent=`${currentStage?`المرحلة ${currentStage} · `:""}السؤال ${index+1} / ${questions.length}`;$("meta").textContent=`${q.c} · ${(["سهل","متوسط","صعب","خبير","أسطوري"][Math.min(4,Math.floor((q.d-1)/4))])}`;$("question").textContent=q.q;$("time").textContent=seconds;$("bar").style.width=(index/questions.length*100)+"%";$("feedback").textContent="";$("next").classList.add("hidden");
@@ -843,4 +843,5 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
   catch(err){ if(err.name!=='AbortError') b.textContent='تعذرت المشاركة'; }
 });
 </script>
+<script src="v16.js"></script>
 </body></html>
