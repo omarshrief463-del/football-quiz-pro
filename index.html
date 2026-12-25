@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1020"><meta name="description" content="Football Quiz Pro - اختبر معلوماتك الكروية في 500 سؤال و20 مرحلة متنوعة"><title>Football Quiz Pro | تحديات كرة القدم والمنافسات</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="application-name" content="Football Quiz Pro"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -184,16 +184,34 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 .fqp-ad ins.adsbygoogle{display:block;width:100%;min-height:90px}
 @media(min-width:700px){.fqp-ad-wrap{margin:22px 0}.fqp-ad-wrap.is-active .fqp-ad{min-height:100px}}
 
+
+/* 14.1 usability */
+.brand-ar{display:block;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
+.hero-actions .btn{width:100%;max-width:360px;min-height:58px;font-size:19px}
+.hero-sub{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;position:relative;z-index:1}
+.hero-sub .btn{font-size:13px;padding:10px 14px}
+#home>.stats.is-empty{display:none}
+#home>.toolbar{display:none}
+#home>.toolbar.open{display:grid}
+.toolbar [data-danger]{grid-column:1/-1;margin-top:12px;color:var(--red);border-color:#ff6f9166}
+.answer.correct::after{content:" ✓";font-weight:900;color:var(--green)}
+.answer.wrong::after{content:" ✗";font-weight:900;color:var(--red)}
+.app{padding-bottom:110px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:100;display:grid;grid-template-columns:repeat(4,1fr);background:#111c33;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{background:none;color:var(--muted);font-size:12px;min-height:52px;border-radius:12px}
+.tabbar button span{display:block;font-size:20px}
+.tabbar button[aria-current="true"]{color:var(--green);background:#ffffff0d}
+#consentBanner{bottom:calc(78px + env(safe-area-inset-bottom))}
 </style></head>
 <body><main class="app">
-<header class="top"><div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Football Quiz Pro"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#61f4dc"/><stop offset="1" stop-color="#8b83ff"/></linearGradient></defs><path d="M32 3 56 17v30L32 61 8 47V17Z" fill="#172544" stroke="url(#lg)" stroke-width="2.5"/><circle cx="32" cy="31" r="17" fill="none" stroke="url(#lg)" stroke-width="2.5"/><path d="m32 20 7 5-3 9h-8l-3-9Zm-7 5-8 1m19-1 8 1m-16 7-4 9m12-9 4 9M25 25l-4-7m18 7 4-7" fill="none" stroke="#eafcff" stroke-width="2" stroke-linecap="round"/><path d="m27 43 5 3 5-3" fill="none" stroke="#eafcff" stroke-width="2"/></svg><span>FOOTBALL <b>QUIZ PRO</b></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button><div class="pill">500 سؤال · 20 مرحلة</div></div></header>
+<header class="top"><div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Football Quiz Pro"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#61f4dc"/><stop offset="1" stop-color="#8b83ff"/></linearGradient></defs><path d="M32 3 56 17v30L32 61 8 47V17Z" fill="#172544" stroke="url(#lg)" stroke-width="2.5"/><circle cx="32" cy="31" r="17" fill="none" stroke="url(#lg)" stroke-width="2.5"/><path d="m32 20 7 5-3 9h-8l-3-9Zm-7 5-8 1m19-1 8 1m-16 7-4 9m12-9 4 9M25 25l-4-7m18 7 4-7" fill="none" stroke="#eafcff" stroke-width="2" stroke-linecap="round"/><path d="m27 43 5 3 5-3" fill="none" stroke="#eafcff" stroke-width="2"/></svg><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
 <section id="home">
-<div class="hero"><div class="eyebrow">تحدّى معلوماتك الكروية</div><h1>هل أنت أسطورة الكرة؟</h1><p>500 سؤال كروي، 20 مرحلة تصاعدية، وتحديات تختبر ذاكرتك وفهمك للعبة.</p><div class="hero-actions"><button class="btn" id="quickStart">ابدأ اللعب <span aria-hidden="true">←</span></button><span class="hero-note">⚡ جولة سريعة أو تحدّي المراحل</span></div><div class="hero-chips"><span>🏆 20 مرحلة</span><span>🧠 500 سؤال</span><span>🎯 تحديات متنوعة</span></div></div>
+<div class="hero"><div class="eyebrow">تحدّى معلوماتك الكروية</div><h1>هل أنت أسطورة الكرة؟</h1><p>500 سؤال كروي، 20 مرحلة تصاعدية، وتحديات تختبر ذاكرتك وفهمك للعبة.</p><div class="hero-actions"><button class="btn" id="quickStart">ابدأ اللعب <span aria-hidden="true">←</span></button></div><div class="hero-sub"><button class="btn secondary" type="button" data-go="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" type="button" data-go="friendRoomsBtn">👥 العب مع أصدقائك</button></div></div>
 <div class="stats"><div class="stat"><strong id="totalPlayed">0</strong><small>سؤال تمت الإجابة عنه</small></div><div class="stat"><strong id="totalCorrect">0</strong><small>إجابة صحيحة</small></div><div class="stat"><strong id="bestScore">0</strong><small>أفضل نتيجة</small></div></div>
 <div class="fqp-ad-wrap" id="adHomeWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="home"></div></div>
 <div class="fqp-ad-wrap" id="adStagesWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="stages"></div></div>
 <h2>رحلة البطولات · اختر مرحلتك</h2><div id="stages"></div><h2>العب على مزاجك · التصنيفات</h2><div class="categories" id="categories"></div>
-<div class="toolbar"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button><button class="btn secondary" id="resetBtn">إعادة ضبط التقدم</button></div>
+<div class="toolbar"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button><button class="btn secondary" id="resetBtn" data-danger>إعادة ضبط التقدم</button></div>
 <section id="commercialPanel" class="card hidden" aria-live="polite"></section>
 <div id="statsPanel" class="card hidden"></div><div id="notice" class="toast"></div>
 </section>
@@ -675,6 +693,30 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
   const verified=ev.target?.closest?.('#secureRoundBtn');
   if(verified){ev.preventDefault();ev.stopImmediatePropagation();if(typeof accountUser==='undefined'||!accountUser){showPanel('<h3>🛡️ جولة موثقة</h3><p>سجّل الدخول أولاً حتى تُحفظ نتيجتك على الخادم.</p><button class="btn" id="openAccountForVerified">تسجيل الدخول / إنشاء حساب</button>');document.getElementById('openAccountForVerified')?.addEventListener('click',()=>document.getElementById('accountBtn')?.click());return;}try{await window.startSecureRound?.();}catch(err){showPanel(`<h3>تعذر بدء الجولة الموثقة</h3><p>${String(err?.message||err)}</p>`);}return;}
  },true);
+})();
+</script>
+<nav class="tabbar" id="tabbar" aria-label="التنقل الرئيسي"><button type="button" data-tab="home" aria-current="true"><span aria-hidden="true">🏠</span>الرئيسية</button><button type="button" data-tab="stages"><span aria-hidden="true">🏆</span>المراحل</button><button type="button" data-tab="friends"><span aria-hidden="true">👥</span>الأصدقاء</button><button type="button" data-tab="account" aria-expanded="false"><span aria-hidden="true">👤</span>حسابي</button></nav>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id), bar=$('tabbar'), home=$('home');
+  const menu=home.querySelector('.toolbar'), stats=home.querySelector('.stats');
+  const account=bar.querySelector('[data-tab="account"]');
+  const setMenu=open=>{menu.classList.toggle('open',open);account.setAttribute('aria-expanded',open);};
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>$(b.dataset.go).click());
+  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x===b));
+    const t=b.dataset.tab;
+    setMenu(t==='account');
+    if(t==='home'){$('commercialPanel').classList.add('hidden');$('statsPanel').classList.add('hidden');scrollTo({top:0,behavior:'smooth'});}
+    if(t==='stages')$('stages').previousElementSibling.scrollIntoView({behavior:'smooth'});
+    if(t==='friends')$('friendRoomsBtn').click();
+    if(t==='account')menu.scrollIntoView({behavior:'smooth'});
+  });
+  const syncStats=()=>stats.classList.toggle('is-empty',$('totalPlayed').textContent.trim()==='0');
+  new MutationObserver(syncStats).observe($('totalPlayed'),{childList:true,characterData:true,subtree:true});
+  const syncBar=()=>bar.classList.toggle('hidden',home.classList.contains('hidden'));
+  new MutationObserver(syncBar).observe(home,{attributes:true,attributeFilter:['class']});
+  syncStats();syncBar();
 })();
 </script>
 </body></html>
