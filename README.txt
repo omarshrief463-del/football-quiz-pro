@@ -1,3 +1,10 @@
+Football Quiz Pro v16.2.3 — NO-ASSIST ROUND VISIBILITY FIX
+
+NEW: Robustly hides all three lifeline buttons during Speed Challenge / no-assist rounds.
+NEW: Adds a round-label observer and explicit hidden/ARIA state so late UI updates cannot reveal lifelines.
+NEW: Visible footer version now matches package version 16.2.3.
+PWA shell cache bumped to v48.
+
 Football Quiz Pro v16.2.2 — إصلاح قفل المساعدات في تحدي السرعة
 - NEW: إخفاء جميع أزرار المساعدات فعليًا في وضع تحدي السرعة.
 - NEW: منع تنفيذ أي إجراء مساعدة بالنقر حتى لو كانت الواجهة تحتفظ بحالة قديمة.

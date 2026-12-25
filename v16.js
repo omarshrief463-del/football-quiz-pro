@@ -63,7 +63,7 @@ menu.onclick=e=>{
     if(list.length)custom('review',list);else $('notice').textContent='مفيش أخطاء للمراجعة دلوقتي.';
   }
 };
-const isNoAssistRound=()=>/تحدي السرعة/.test($('roundLabel').textContent||'') || mode==='blitz';
+const isNoAssistRound=()=>mode==='blitz' || /تحدي السرعة|بدون مساعدات/.test($('roundLabel').textContent||'');
 const lifeState=()=>{
   // Use the visible round label as a second source of truth: some embedded/PWA builds
   // can retain a stale mode binding while the speed round itself is already active.
@@ -71,13 +71,27 @@ const lifeState=()=>{
   const blocked=noAssist||mode==='pen'||secureMode;
   life.classList.toggle('is-no-assist',noAssist);
   life.classList.toggle('hidden',blocked);
-  if(noAssist){life.style.setProperty('display','none','important');}else{life.style.removeProperty('display');}
+  if(noAssist){
+    life.hidden=true;
+    life.setAttribute('aria-hidden','true');
+    life.style.setProperty('display','none','important');
+  }else{
+    life.hidden=blocked;
+    life.setAttribute('aria-hidden',String(blocked));
+    if(blocked) life.style.setProperty('display','none','important');
+    else life.style.removeProperty('display');
+  }
   noAssistBadge.classList.toggle('hidden',!noAssist);
   life.querySelectorAll('button').forEach(b=>{
     const k=b.dataset.l;
     b.disabled=blocked||answered||used[k]||(k==='swap'&&mode==='daily');
   });
 };
+// Re-check whenever the round label changes. This covers embedded/PWA builds where
+// the base quiz renderer updates the label after the first state pass.
+const roundLabelObserver=new MutationObserver(()=>lifeState());
+roundLabelObserver.observe($('roundLabel'),{childList:true,characterData:true,subtree:true});
+lifeState();
 const baseShow=showQuestion;
 showQuestion=function(){
   if(round!==questions){round=questions;used={};}
