@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "16.0.2",
+  "version": "16.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 16.0.2: Google indexing support, sitemap and robots.txt",
+  "description": "Football Quiz Pro 16.1.0: SEO metadata, structured data and discoverability improvements",
   "dependencies": {
     "pg": "^8.16.3"
   }

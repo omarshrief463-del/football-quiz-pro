@@ -1,3 +1,17 @@
+FOOTBALL QUIZ PRO — RELEASE 16.1.0
+
+NEW — SEO & DISCOVERABILITY
+- Improved Arabic search description and page title.
+- Added canonical URL, robots directives, Open Graph and Twitter sharing metadata.
+- Added WebApplication structured data describing the free Arabic football quiz.
+- Added crawlable introduction and FAQ content to the home page.
+- Kept sitemap.xml and robots.txt aligned with the published site URL.
+- Service worker shell cache: v44.
+
+Preserved: the existing 500-question bank, 20 stages, accounts, friend rooms, verified rounds, admin panel, tournament map, penalty shootout, daily challenge, mistake review, lifelines, AdSense configuration, and PWA update flow.
+
+All current gameplay remains free. The ZIP contains one top-level Football-Quiz-Pro folder.
+
 FOOTBALL QUIZ PRO 16.0.2 — REVIEWED HOTFIX
 =================================================
 NEW FEATURES
