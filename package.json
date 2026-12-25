@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "20.0.0",
+  "version": "21.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 20.0.0: Friends Knockout Tournaments",
+  "description": "Football Quiz Pro 21.0.0: Player Analytics & Achievement Hub",
   "dependencies": {
     "pg": "^8.16.3"
   }

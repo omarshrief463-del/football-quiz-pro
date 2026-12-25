@@ -776,7 +776,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='20.0.0';
+    const APP_UI_VERSION='21.0.0';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -798,7 +798,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=20.0.0',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.0',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -833,7 +833,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=20.0.0',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.0',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1019,6 +1019,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
+   {version:'21.0.0',date:'آخر تحديث',tag:'NEW',title:'مركز إحصائيات اللاعب والإنجازات',items:['تجميع إحصائيات التدريب المحلية والنتائج الموثقة في لوحة واحدة.','إضافة عرض المستوى ونسبة التقدم للخبرة وسجل أحدث الجولات الموثقة.','توسيع سجل الإنجازات وربط إنجازات الجولات الموثقة بتحقق الخادم.','توضيح الفرق بين التقدم المحلي على الجهاز والنتائج الموثقة على الحساب.']},
    {version:'20.0.0',date:'آخر تحديث',tag:'NEW',title:'بطولات الأصدقاء بنظام خروج المغلوب',items:['إنشاء بطولة خاصة من 4 أو 8 لاعبين بكود دعوة.','قرعة تلقائية ومباريات server-authoritative حتى النهائي.','أسئلة ونتائج لكل مواجهة، وجدول أدوار وإعلان البطل.','كسر التعادل بعدد الإجابات الصحيحة ثم قرعة عادلة عند استمرار التعادل.']},
    {version:'19.0.0',date:'سابقاً',tag:'NEW',title:'كأس الأسبوع ونظام المنافسة',items:['إضافة كأس أسبوعي يتجدد تلقائياً كل أسبوع بهدف 30 إجابة صحيحة.','منح 250 نقطة إضافية مرة واحدة عند إكمال كأس الأسبوع.','ربط تقدم الكأس ببيانات تقدم اللاعب ومزامنتها مع الحساب.']},
    {version:'18.2.2',date:'إصدار سابق',tag:'NEW',title:'سجل التحديثات داخل التطبيق',items:['إضافة صفحة «إيه الجديد؟» للوصول السريع إلى تفاصيل آخر التحديثات.','إضافة سجل للإصدارات الأخيرة حتى تعرف ما الذي تغيّر دون الرجوع للمحادثات.']},
@@ -1026,7 +1027,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
    {version:'18.2.0',date:'قبل الإصدار السابق',title:'سجل المشتريات',items:['إضافة سجل لآخر عمليات الشراء مع حالة العملية وتاريخها.','عرض قيمة وكمية العملية، مع ملخص رصيد المساعدات والعملات.']},
    {version:'18.1.3',date:'إصدار سابق',title:'مزامنة المحفظة داخل اللعب',items:['تحسين مزامنة رصيد المساعدات والعملات بين المتجر وشاشة اللعب.']}
   ];
-  panel.innerHTML='<div class="commercial-panel" dir="rtl"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="eyebrow">FOOTBALL QUIZ PRO</span><h3 style="margin:5px 0">🆕 إيه الجديد في التحديثات؟</h3><p class="muted">كل إصدار وأهم الإضافات والتعديلات اللي نزلت فيه.</p></div><span class="pill">الإصدار الحالي 20.0.0</span></div><div class="admin-grid" style="margin-top:14px">'+releases.map((r,i)=>'<article class="admin-note" style="text-align:right"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>الإصدار '+r.version+'</b><small class="muted">'+r.date+'</small></div><h4 style="margin:9px 0">'+r.title+(r.tag?' <span class="pill">'+r.tag+'</span>':'')+'</h4><ul style="padding-right:20px;margin:8px 0">'+r.items.map(x=>'<li style="margin:6px 0">'+x+'</li>').join('')+'</ul></article>').join('')+'</div><button class="btn secondary" id="fqpCloseChangelog" type="button" style="margin-top:12px">إغلاق</button></div>';
+  panel.innerHTML='<div class="commercial-panel" dir="rtl"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="eyebrow">FOOTBALL QUIZ PRO</span><h3 style="margin:5px 0">🆕 إيه الجديد في التحديثات؟</h3><p class="muted">كل إصدار وأهم الإضافات والتعديلات اللي نزلت فيه.</p></div><span class="pill">الإصدار الحالي 21.0.0</span></div><div class="admin-grid" style="margin-top:14px">'+releases.map((r,i)=>'<article class="admin-note" style="text-align:right"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>الإصدار '+r.version+'</b><small class="muted">'+r.date+'</small></div><h4 style="margin:9px 0">'+r.title+(r.tag?' <span class="pill">'+r.tag+'</span>':'')+'</h4><ul style="padding-right:20px;margin:8px 0">'+r.items.map(x=>'<li style="margin:6px 0">'+x+'</li>').join('')+'</ul></article>').join('')+'</div><button class="btn secondary" id="fqpCloseChangelog" type="button" style="margin-top:12px">إغلاق</button></div>';
   panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});
   document.getElementById('fqpCloseChangelog')?.addEventListener('click',()=>panel.classList.add('hidden'));
  };
@@ -1152,6 +1153,92 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
 // Paymob redirects here after checkout. Only display server-confirmed membership;
 // the browser never grants a plan or wallet balance by itself.
 (()=>{const params=new URLSearchParams(location.search);if(params.get('payment')!=='return')return;const clean=()=>{const u=new URL(location.href);u.searchParams.delete('payment');history.replaceState({},'',u.pathname+u.search+u.hash);};setTimeout(async()=>{const trigger=document.getElementById('plansBtn');if(trigger)trigger.click();else{const panel=document.getElementById('commercialPanel');if(panel){panel.classList.remove('hidden');panel.innerHTML='<div class="commercial-panel"><h3>نتحقق من حالة الدفع…</h3><p class="muted">لن يتم تفعيل أي شراء إلا بعد تأكيد الخادم.</p><div id="fqpMembershipStatus" class="fqp-membership-status">جارٍ انتظار إشعار Paymob…</div></div>';}}for(let i=0;i<8;i++){try{const r=await fetch('/api/membership/me',{credentials:'same-origin',cache:'no-store'});if(r.ok){const d=await r.json();const m=d.membership||{};if(d.wallet){try{const local=JSON.parse(localStorage.getItem('fqp-data')||'{}');local.hints=Math.max(Number(local.hints)||0,Number(d.wallet.hints)||0);local.coins=Math.max(Number(local.coins)||0,Number(d.wallet.coins)||0);localStorage.setItem('fqp-data',JSON.stringify(local));}catch{}}if(m.status==='active'||(d.purchases||[]).some(p=>p.status==='paid'&&(p.kind==='hints'||p.kind==='coins'))){const el=document.getElementById('fqpMembershipStatus');if(el)el.innerHTML=`<strong>✓ تم تأكيد الشراء من الخادم.</strong><br>المساعدات: ${Number(d.wallet?.hints)||0} · العملات: ${Number(d.wallet?.coins)||0}`;break;}}}catch{}await new Promise(resolve=>setTimeout(resolve,2000));}clean();},700);})();
+</script>
+
+
+<style>
+.fqp21-hero{padding:18px;border:1px solid #3b557e;border-radius:20px;background:linear-gradient(135deg,#1b3154,#17213a);margin:12px 0}
+.fqp21-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.fqp21-kpi{padding:14px;border-radius:15px;background:#101b30;border:1px solid #34496b;min-width:0}
+.fqp21-kpi b{display:block;font-size:22px;color:#fff}.fqp21-kpi small{color:#b8c7dd}
+.fqp21-progress{height:10px;background:#293a59;border-radius:99px;overflow:hidden}.fqp21-progress span{display:block;height:100%;background:linear-gradient(90deg,#61e8d0,#8d8aff);border-radius:99px}
+.fqp21-achievements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.fqp21-ach{padding:12px;border-radius:14px;background:#17243c;border:1px solid #354967;display:flex;flex-direction:column;gap:5px}
+.fqp21-ach.locked{opacity:.58;filter:saturate(.55)}.fqp21-ach strong{font-size:13px}.fqp21-ach small{color:#b9c8dc;font-size:11px}.fqp21-ach em{font-style:normal;font-size:11px;color:#75e8ce}
+.fqp21-history{padding:11px 0;border-bottom:1px solid #34445f;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+@media(min-width:650px){.fqp21-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.fqp21-achievements{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<script>
+// v21.0.0: unified player analytics, combining local practice with server-verified results.
+(()=>{
+ const $=id=>document.getElementById(id);
+ const panel=$('commercialPanel');
+ const read=()=>{try{return JSON.parse(localStorage.getItem('fqp-data')||'{}')}catch{return {}}};
+ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const show=html=>{panel.innerHTML='<div class="commercial-panel">'+html+'</div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});};
+ const achievements=d=>[
+  ['⚽','أول لمسة','أجب عن أول سؤال',Number(d.played)>=1],
+  ['🎯','صياد الأهداف','حقق 25 إجابة صحيحة',Number(d.correct)>=25],
+  ['🔥','لا يوقف','سجل دخولاً لمدة 3 أيام متتالية',Number(d.streak)>=3],
+  ['🧠','خبير الكرة','حقق 100 إجابة صحيحة',Number(d.correct)>=100],
+  ['🏟️','رحلة المراحل','افتح المرحلة العاشرة',Number(d.unlockedStage)>=10],
+  ['👑','أسطورة التحدي','افتح المرحلة العشرين',Number(d.unlockedStage)>=20],
+  ['💎','جامع النقاط','اجمع 1000 نقطة',Number(d.points)>=1000],
+  ['⚡','لاعب السرعة','أكمل 5 جولات سرعة',Number(d.blitzRounds)>=5],
+  ['🛡️','منافس موثوق','أكمل أول جولة موثقة',false],
+  ['🏆','صاحب العشرين','أكمل 20 جولة موثقة',false],
+  ['🎖️','دقة المحترفين','حقق دقة موثقة 80% مع 20 سؤالاً',false],
+  ['🌟','جامع الخبرة','اجمع 5000 نقطة خبرة موثقة',false],
+  ['🧱','ثبات الأبطال','أكمل 10 جولات موثقة',false],
+  ['🏟️','محترف الملاعب','أكمل 50 جولة موثقة',false],
+  ['🎯','دقة استثنائية','حقق دقة 90% مع 50 إجابة على الأقل',false]
+ ];
+ document.addEventListener('click',async ev=>{
+  const stats=ev.target?.closest?.('#statsBtn');
+  const badges=ev.target?.closest?.('#achievementsBtn');
+  if(!stats&&!badges)return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  const d=read();
+  let verified={rounds:0,points:0,correct:0,questions:0,bestAccuracy:0,recent:[]};
+  let career=null;
+  if(typeof accountUser!=='undefined'&&accountUser){
+   try{const r=await fetch('/api/profile/verified',{credentials:'same-origin',cache:'no-store'});if(r.ok)verified=(await r.json()).stats||verified;}catch{}
+   try{const r=await fetch('/api/career',{credentials:'same-origin',cache:'no-store'});if(r.ok)career=(await r.json()).career||null;}catch{}
+  }
+  const list=achievements(d);
+  list[8][3]=verified.rounds>=1;
+  list[9][3]=verified.rounds>=20;
+  list[10][3]=verified.questions>=20&&verified.bestAccuracy>=80;
+  list[11][3]=verified.points>=5000;
+  const serverAchievements=career?.achievements||[];
+  const serverUnlocked=id=>serverAchievements.some(a=>a.id===id&&a.unlocked);
+  list[12][3]=serverUnlocked('ten_rounds');
+  list[13][3]=serverUnlocked('fifty_rounds');
+  list[14][3]=serverUnlocked('accuracy_90');
+  const unlocked=list.filter(x=>x[3]).length;
+  const accuracy=Number(d.played)>0?Math.round((Number(d.correct)||0)/Number(d.played)*100):0;
+  const level=career?.level||1, progress=career?.progressToNextLevel||0;
+  const recent=(verified.recent||[]).slice(0,5);
+  if(stats){
+   show(`<h3>📊 مركز إحصائيات اللاعب</h3><p class="muted">ملخص يجمع تدريبك على هذا الجهاز ونتائجك الموثقة على حسابك.</p>
+    <div class="fqp21-hero"><b>🌟 المستوى ${level}</b><p class="muted">تقدم الخبرة الموثقة ${progress}% نحو المستوى التالي</p><div class="fqp21-progress"><span style="width:${progress}%"></span></div></div>
+    <h3>🎮 إحصائيات التدريب</h3><div class="fqp21-kpis">
+     <div class="fqp21-kpi"><b>${Number(d.played)||0}</b><small>سؤال تمت إجابته</small></div>
+     <div class="fqp21-kpi"><b>${Number(d.correct)||0}</b><small>إجابة صحيحة</small></div>
+     <div class="fqp21-kpi"><b>${accuracy}%</b><small>دقة التدريب</small></div>
+     <div class="fqp21-kpi"><b>${Number(d.points)||0}</b><small>نقاط محلية</small></div>
+    </div><h3>🛡️ النتائج الموثقة</h3><div class="fqp21-kpis">
+     <div class="fqp21-kpi"><b>${verified.rounds}</b><small>جولات مكتملة</small></div>
+     <div class="fqp21-kpi"><b>${Number(verified.points).toLocaleString('en')}</b><small>نقاط موثقة</small></div>
+     <div class="fqp21-kpi"><b>${verified.correct}/${verified.questions}</b><small>إجابات صحيحة</small></div>
+     <div class="fqp21-kpi"><b>${verified.bestAccuracy}%</b><small>أفضل دقة موثقة</small></div>
+    </div><h3>🧾 آخر الجولات الموثقة</h3>${recent.length?recent.map(r=>`<div class="fqp21-history"><span>${safe(new Date(r.finishedAt).toLocaleDateString('ar-EG'))}</span><b>${Number(r.points)} نقطة · ${Number(r.correct)}/${Number(r.total)} · ${Number(r.accuracy)}%</b></div>`).join(''):'<p class="muted">لا توجد جولات موثقة حتى الآن. سجّل الدخول وأكمل جولة موثقة لتظهر هنا.</p>'}
+    <p class="muted">الأرقام المحلية تخص هذا الجهاز، أما النتائج الموثقة فتُحسب من الخادم.</p>`);
+  }else{
+   show(`<h3>🏅 إنجازاتي</h3><p class="muted">فتحت ${unlocked} من ${list.length} إنجازًا.</p><div class="fqp21-progress"><span style="width:${Math.round(unlocked/list.length*100)}%"></span></div><div class="fqp21-achievements">${list.map(a=>`<div class="fqp21-ach ${a[3]?'':'locked'}"><span>${a[0]}</span><strong>${safe(a[1])}</strong><small>${safe(a[2])}</small><em>${a[3]?'تم الفتح ✓':'مغلق 🔒'}</em></div>`).join('')}</div><p class="muted">الإنجازات الموثقة تعتمد على نتائج الخادم، والإنجازات التدريبية تعتمد على تقدمك المحلي.</p>`);
+  }
+ },true);
+})();
 </script>
 
 </body></html>

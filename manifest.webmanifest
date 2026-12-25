@@ -27,5 +27,6 @@
       "sizes": "any",
       "type": "image/svg+xml"
     }
-  ]
+  ],
+  "version": "21.0.0"
 }

@@ -365,7 +365,11 @@ const server = http.createServer(async (req, res) => {
         {id:'twenty_rounds',title:'نجم الملاعب',description:'أكمل 20 جولة موثقة',unlocked:rounds>=20},
         {id:'century_points',title:'هداف النقاط',description:'اجمع 1000 نقطة موثقة',unlocked:points>=1000},
         {id:'accuracy_80',title:'عين الصقر',description:'حقق دقة 80% مع 20 إجابة على الأقل',unlocked:total>=20 && accuracy>=80},
-        {id:'five_hundred_correct',title:'موسوعة كروية',description:'حقق 500 إجابة صحيحة',unlocked:correct>=500}
+        {id:'five_hundred_correct',title:'موسوعة كروية',description:'حقق 500 إجابة صحيحة',unlocked:correct>=500},
+        {id:'ten_rounds',title:'ثبات الأبطال',description:'أكمل 10 جولات موثقة',unlocked:rounds>=10},
+        {id:'fifty_rounds',title:'محترف الملاعب',description:'أكمل 50 جولة موثقة',unlocked:rounds>=50},
+        {id:'accuracy_90',title:'دقة استثنائية',description:'حقق دقة 90% مع 50 إجابة على الأقل',unlocked:total>=50 && accuracy>=90},
+        {id:'five_thousand_points',title:'أسطورة النقاط',description:'اجمع 5000 نقطة موثقة',unlocked:points>=5000}
       ];
       const recent = mine.sort((a,b)=>String(b.finishedAt||'').localeCompare(String(a.finishedAt||''))).slice(0,8).map(({points,correct,total,accuracy,finishedAt})=>({points,correct,total,accuracy,finishedAt}));
       return json(res,200,{career:{level,xp:points,xpInLevel:points-levelFloor,xpForNextLevel:nextLevel-levelFloor,progressToNextLevel:Math.max(0,Math.min(100,Math.round((points-levelFloor)/(nextLevel-levelFloor)*100))),rounds,points,correct,total,accuracy,bestAccuracy:mine.reduce((m,r)=>Math.max(m,Number(r.accuracy)||0),0),achievements,recent},season:{name:'موسم الأساطير',status:'ongoing',note:'المستوى والخبرة محسوبان من الجولات التي تحقق منها الخادم فقط.'}});
