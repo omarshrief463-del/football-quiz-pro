@@ -1,6 +1,13 @@
-FOOTBALL QUIZ PRO 13.3.4 – FREE HOTFIX
+FOOTBALL QUIZ PRO 13.3.5 – FREE ROOM & UI FIX
 
 Release updates
+- Friend-room start now reloads and validates the bundled data/questions.json bank at match start, preventing stale/empty database snapshots from producing a 0-question room.
+- Added a leave-room action for every room member; if the host leaves, host control transfers to the next player, and empty rooms are removed.
+- Rebuilt the achievements panel with visible progress totals and a delegated click handler to prevent silent button failures.
+- Improved verified-round entry feedback and shows useful errors inside the page instead of only a hidden notice.
+- All features remain free; no payment setup is required.
+- ZIP contains one top-level Football-Quiz-Pro folder.
+
 - Repaired question-bank loading by merging bundled seed questions with persisted database questions. This recovers rooms when older database state contains an empty, stale, or malformed question array.
 - Added 50 additional football questions for friend-room matches (550 server-side questions total).
 - Hardened wallet/mission state normalization so malformed historical mission-claim values cannot crash wallet reads.
@@ -10,7 +17,7 @@ Release updates
 - All player features remain free in this build; payments and ads remain disabled.
 - ZIP contains one top-level Football-Quiz-Pro folder.
 
-FOOTBALL QUIZ PRO 13.3.4 — FREE MODE
+FOOTBALL QUIZ PRO 13.3.5 — FREE MODE
 ===================================
 CURRENT ACCESS POLICY
 - All currently implemented player features are free for every user.
@@ -25,7 +32,7 @@ Release updates
 ---------------
 - Unified the application/package/API version at 12.0.0 (the previous health endpoint incorrectly reported 10.0.0).
 - Health endpoint now performs a lightweight PostgreSQL connectivity check and returns HTTP 503 when the configured database cannot be reached. It reports the storage mode and Node runtime without exposing credentials.
-- Service-worker cache advanced to v17 so returning PWA users receive the updated shell.
+- Service-worker cache advanced to v34 so returning PWA users receive the updated shell.
 - Preserved the existing 500-question local bank and added 50 server-side friend-room questions (550 server questions total), plus the 20-stage local quiz, account system, admin question tools, verified server rounds, opt-in verified leaderboard, friend challenge rooms, backup/restore, PWA shell and optional disabled-by-default AdSense placements.
 
 Important deployment and production limits

@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "13.3.4",
+  "version": "13.3.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro: free features, repaired wallet state, resilient question bank and expanded friend-room quiz pool",
+  "description": "Football Quiz Pro: free mode, repaired friend rooms, achievement and verified-round panels, and room exit",
   "dependencies": {
     "pg": "^8.16.3"
   }

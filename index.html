@@ -401,7 +401,7 @@ async function startSecureRound(){
   questions=[];index=0;score=0;correct=0;mode="secure";currentStage=0;
   $("home").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");
   playSound("start");renderSecureQuestion(data.question);
- }catch(e){$("notice").textContent=e.message;}
+ }catch(e){$("notice").textContent=e.message;const panel=$("commercialPanel");if(panel){panel.innerHTML='<div class="commercial-panel"><h3>تعذر بدء الجولة الموثقة</h3><p>'+escHtml(e.message)+'</p></div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});}}
 }
 function renderSecureQuestion(q){
  clearInterval(timer);answered=false;secureBusy=false;seconds=45;
@@ -513,7 +513,9 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
      else if(room.question) body+=`<div class="admin-note"><b>${escHtml(room.question.question)}</b><div class="room-options">${room.question.options.map((o,i)=>`<button class="btn secondary room-answer" data-answer="${i}">${escHtml(o)}</button>`).join('')}</div></div>`;
    }
    if(room.status==='finished') body+=`<h3>🏆 النتيجة النهائية</h3><div class="admin-grid">${room.results.map(r=>`<div class="admin-tile"><b>${r.rank}. ${escHtml(r.name)}</b><span>${r.score} نقطة · ${r.correct} صحيحة</span></div>`).join('')}</div><button class="btn secondary" id="closeRoomView">إغلاق</button>`;
+   body+=`<div style="margin-top:16px"><button class="btn secondary" id="leaveFriendRoom">🚪 الخروج من الغرفة</button></div>`;
    roomPanel(body);
+   $('leaveFriendRoom')?.addEventListener('click',async()=>{if(!confirm('متأكد إنك عايز تخرج من الغرفة؟'))return;try{await roomRequest(`/api/rooms/${activeRoomCode}/leave`,{method:'POST',body:'{}'});}catch(e){console.warn('تعذر تسجيل الخروج من الغرفة:',e.message);}if(roomPoll)clearInterval(roomPoll);roomPoll=null;activeRoomCode='';roomPanel('<p>خرجت من الغرفة بنجاح.</p><button class="btn secondary" id="closeRoomView">إغلاق</button>');$('closeRoomView')?.addEventListener('click',hide);});
    $('copyRoomCode')?.addEventListener('click',()=>navigator.clipboard?.writeText(room.code).then(()=>alert('تم نسخ الكود')).catch(()=>{}));
    $('startRoomGame')?.addEventListener('click',async()=>{try{const r=await roomRequest(`/api/rooms/${activeRoomCode}/start`,{method:'POST',body:'{}'});renderRoom(r.room);}catch(e){alert(e.message);}});
    document.querySelectorAll('.room-answer').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;try{const r=await roomRequest(`/api/rooms/${activeRoomCode}/answer`,{method:'POST',body:JSON.stringify({questionId:room.question.id,answerIndex:Number(b.dataset.answer)})});renderRoom(r.room);}catch(e){alert(e.message);b.disabled=false;}}));
@@ -658,4 +660,21 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
 </script>
 </script>
 
+
+<script>
+// v13.3.5 UI safety-net: keep these panels responsive even if older handlers fail.
+(()=>{
+ const panel=document.getElementById('commercialPanel');
+ const showPanel=html=>{if(!panel)return;panel.innerHTML='<div class="commercial-panel">'+html+'</div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});};
+ const readData=()=>{try{return JSON.parse(localStorage.getItem('fqp-data')||'{}')}catch{return {}}};
+ document.addEventListener('click',async ev=>{
+  const achievements=ev.target?.closest?.('#achievementsBtn');
+  if(achievements){ev.preventDefault();ev.stopImmediatePropagation();const d=readData();const items=[
+   ['⚽','أول لمسة','أجب عن أول سؤال',Number(d.played)>=1],['🎯','صياد الأهداف','حقق 25 إجابة صحيحة',Number(d.correct)>=25],['🔥','لا يوقف','سجل دخولاً لمدة 3 أيام متتالية',Number(d.streak)>=3],['🧠','خبير الكرة','حقق 100 إجابة صحيحة',Number(d.correct)>=100],['🏟️','رحلة المراحل','افتح المرحلة العاشرة',Number(d.unlockedStage)>=10],['👑','أسطورة التحدي','افتح المرحلة العشرين',Number(d.unlockedStage)>=20],['💎','جامع النقاط','اجمع 1000 نقطة',Number(d.points)>=1000]
+  ];const unlocked=items.filter(x=>x[3]).length;showPanel(`<h3>🏅 إنجازاتي</h3><p>فتحت ${unlocked} من ${items.length} إنجازات.</p><div class="achievement-grid">${items.map(x=>`<div class="achievement-card ${x[3]?'unlocked':'locked'}"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]}</small><em>${x[3]?'تم الفتح ✓':'مغلق 🔒'}</em></div>`).join('')}</div><h3>📊 تقدمك</h3><div class="admin-grid"><div class="admin-tile"><b>${Number(d.played)||0}</b><span>سؤال تمت إجابته</span></div><div class="admin-tile"><b>${Number(d.correct)||0}</b><span>إجابة صحيحة</span></div><div class="admin-tile"><b>${Number(d.points)||0}</b><span>نقطة</span></div><div class="admin-tile"><b>${Number(d.unlockedStage)||1}/20</b><span>مرحلة مفتوحة</span></div></div>`);return;}
+  const verified=ev.target?.closest?.('#secureRoundBtn');
+  if(verified){ev.preventDefault();ev.stopImmediatePropagation();if(typeof accountUser==='undefined'||!accountUser){showPanel('<h3>🛡️ جولة موثقة</h3><p>سجّل الدخول أولاً حتى تُحفظ نتيجتك على الخادم.</p><button class="btn" id="openAccountForVerified">تسجيل الدخول / إنشاء حساب</button>');document.getElementById('openAccountForVerified')?.addEventListener('click',()=>document.getElementById('accountBtn')?.click());return;}try{await window.startSecureRound?.();}catch(err){showPanel(`<h3>تعذر بدء الجولة الموثقة</h3><p>${String(err?.message||err)}</p>`);}return;}
+ },true);
+})();
+</script>
 </body></html>

@@ -380,7 +380,7 @@ const server = http.createServer(async (req, res) => {
       room.lastActivityAt = Date.now();
       return json(res, 200, { room: roomPublic(room, user.id) });
     }
-    const roomRoute = route.match(/^\/api\/rooms\/([A-Z0-9]{6})(?:\/(start|state|answer))?$/);
+    const roomRoute = route.match(/^\/api\/rooms\/([A-Z0-9]{6})(?:\/(start|state|answer|leave))?$/);
     if (roomRoute) {
       if (!requireAuth(user, res)) return;
       const room = friendRooms.get(roomRoute[1]);
@@ -397,12 +397,25 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const action = roomRoute[2] || 'state';
+      if (action === 'leave' && req.method === 'POST') {
+        room.players = room.players.filter(p => p.userId !== user.id);
+        if (!room.players.length) friendRooms.delete(room.code);
+        else if (room.hostId === user.id) room.hostId = room.players[0].userId;
+        room.lastActivityAt = Date.now();
+        return json(res, 200, { ok: true, deleted: !friendRooms.has(room.code), room: friendRooms.has(room.code) ? roomPublic(room, user.id) : null });
+      }
       if (action === 'start' && req.method === 'POST') {
         if (room.hostId !== user.id) return json(res, 403, { error: 'صاحب الغرفة فقط يمكنه بدء المباراة' });
         if (room.status !== 'waiting') return json(res, 409, { error: 'المباراة بدأت بالفعل' });
         if (room.players.length < 2) return json(res, 409, { error: 'لازم لاعب آخر ينضم قبل البداية' });
-        const valid = questions.filter(q => q && q.id && typeof q.question === 'string' && q.question.trim() && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === 'string' && x.trim()) && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
-        if (valid.length < 5) { console.error(`Friend room question pool too small: ${valid.length} valid / ${questions.length} loaded`); return json(res, 503, { error: `بنك أسئلة الغرف غير جاهز حالياً (${valid.length} سؤال صالح). حدّث الملفات وأعد تشغيل التطبيق.` }); }
+        // Re-read the bundled bank when a room starts. This repairs deployments where
+        // an old PostgreSQL snapshot or stale runtime state contains an empty question array.
+        const bundledRoomQuestions = await readJson('questions.json', []);
+        const mergedRoomQuestions = new Map();
+        for (const q of (Array.isArray(bundledRoomQuestions) ? bundledRoomQuestions : [])) if (q?.id) mergedRoomQuestions.set(String(q.id), q);
+        for (const q of (Array.isArray(questions) ? questions : [])) if (q?.id) mergedRoomQuestions.set(String(q.id), q);
+        const valid = [...mergedRoomQuestions.values()].filter(q => q && q.id && typeof q.question === 'string' && q.question.trim() && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === 'string' && x.trim()) && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
+        if (valid.length < 5) { console.error(`Friend room question pool too small: ${valid.length} valid / bundled=${Array.isArray(bundledRoomQuestions)?bundledRoomQuestions.length:0} / loaded=${questions.length}`); return json(res, 503, { error: `تعذر تحميل أسئلة الغرفة (${valid.length} سؤال صالح). تأكد من وجود data/questions.json ثم أعد تشغيل التطبيق.` }); }
         room.questions = [...valid].sort(() => Math.random() - 0.5).slice(0, Math.min(10, valid.length));
         room.status = 'playing'; room.index = 0; room.startedAt = Date.now(); room.questionStartedAt = Date.now();
         return json(res, 200, { room: roomPublic(room, user.id) });
