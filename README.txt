@@ -260,3 +260,9 @@ FOOTBALL QUIZ PRO 13.0 - MEGA EVOLUTION
 
 Deployment note: install dependencies with npm install, set DATABASE_URL in the host environment, then run npm start.
 PostgreSQL and live hosting must be tested in the target hosting account before public launch.
+
+
+13.3.1 PATCH (2026-12-25)
+- Fixed wallet loading when older account economy records are incomplete or malformed.
+- Added safe defaults for wallet, daily reward, and mission data in the client.
+- Hardened coin/hint/streak values to non-negative integers.

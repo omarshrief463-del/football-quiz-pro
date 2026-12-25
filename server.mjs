@@ -80,7 +80,22 @@ function validPaymobHmac(obj,received){
 }
 let economyQueue = Promise.resolve();
 const utcDay = () => new Date().toISOString().slice(0,10);
-function economyAccount(userId) { return economy[userId] || (economy[userId] = { coins: 0, hints: 0, streak: 0, lastVisit: '', dailyClaim: '', missionClaims: {} }); }
+function economyAccount(userId) {
+  // Repair accounts created by older builds or partially-written economy records.
+  const raw = economy[userId] && typeof economy[userId] === 'object' && !Array.isArray(economy[userId]) ? economy[userId] : {};
+  const numberOrZero = value => Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : 0;
+  const repaired = {
+    ...raw,
+    coins: numberOrZero(raw.coins),
+    hints: numberOrZero(raw.hints),
+    streak: numberOrZero(raw.streak),
+    lastVisit: typeof raw.lastVisit === 'string' ? raw.lastVisit : '',
+    dailyClaim: typeof raw.dailyClaim === 'string' ? raw.dailyClaim : '',
+    missionClaims: raw.missionClaims && typeof raw.missionClaims === 'object' && !Array.isArray(raw.missionClaims) ? raw.missionClaims : {}
+  };
+  economy[userId] = repaired;
+  return repaired;
+}
 async function saveEconomy() {
   const previous = economyQueue;
   let release; economyQueue = new Promise(resolve => { release = resolve; });

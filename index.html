@@ -653,19 +653,26 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
  async function renderEconomy(panel='state'){
   if(!accountUser){show('<h3>🔐 المحفظة الآمنة</h3><p>سجّل الدخول أولاً لحفظ العملات والمكافآت على حسابك.</p>');return;}
   try{
-   let state=await apiCall('/api/economy/state');
+   const state=await apiCall('/api/economy/state');
+   // Defensive defaults keep older/partial API payloads from crashing wallet panels.
+   const wallet=state?.wallet&&typeof state.wallet==='object'?state.wallet:{};
+   wallet.coins=Number.isFinite(Number(wallet.coins))?Math.max(0,Number(wallet.coins)):0;
+   wallet.hints=Number.isFinite(Number(wallet.hints))?Math.max(0,Number(wallet.hints)):0;
+   wallet.streak=Number.isFinite(Number(wallet.streak))?Math.max(0,Number(wallet.streak)):0;
+   const daily=state?.daily&&typeof state.daily==='object'?state.daily:{claimed:false,reward:20};
+   const missions=Array.isArray(state?.missions)?state.missions:[];
    if(panel==='daily'){
-    if(state.daily.claimed){show(`<h3>🎁 مكافأة الدخول</h3><p>استلمت مكافأة اليوم بالفعل.</p><b>رصيدك: ${state.wallet.coins} 🪙</b>`);return;}
-    show(`<h3>🎁 مكافأة الدخول اليومية</h3><p>مكافأتك اليوم: <b>${state.daily.reward} عملة</b></p><p>سلسلة الدخول: ${state.wallet.streak} يوم</p><button class="btn" id="serverDailyClaim">استلام المكافأة</button><p class="muted">المكافأة تُحتسب مرة واحدة يومياً بتوقيت UTC.</p>`);
+    if(daily.claimed){show(`<h3>🎁 مكافأة الدخول</h3><p>استلمت مكافأة اليوم بالفعل.</p><b>رصيدك: ${wallet.coins} 🪙</b>`);return;}
+    show(`<h3>🎁 مكافأة الدخول اليومية</h3><p>مكافأتك اليوم: <b>${Number(daily.reward)||20} عملة</b></p><p>سلسلة الدخول: ${wallet.streak} يوم</p><button class="btn" id="serverDailyClaim">استلام المكافأة</button><p class="muted">المكافأة تُحتسب مرة واحدة يومياً بتوقيت UTC.</p>`);
     $('serverDailyClaim').onclick=async()=>{try{const r=await apiCall('/api/economy/daily-claim',{method:'POST',body:'{}'});show(`<h3>🎉 تم استلام المكافأة</h3><p>+${r.reward} عملة</p><b>الرصيد: ${r.wallet.coins} 🪙</b>`);}catch(e){alert(e.message);}};
     return;
    }
    if(panel==='missions'){
-    show(`<h3>📋 المهام اليومية</h3><p>الرصيد الآمن: <b>${state.wallet.coins} 🪙</b></p>${state.missions.map(m=>`<div class="admin-note"><b>${safe(m.title)}</b><p>${m.value}/${m.target} · المكافأة ${m.reward} عملة</p><button class="btn ${m.claimed?'secondary':''}" data-server-mission="${m.id}" ${(!m.completed||m.claimed)?'disabled':''}>${m.claimed?'تم الاستلام ✓':m.completed?'استلام المكافأة':'واصل اللعب في الجولات الموثقة'}</button></div>`).join('')}<p class="muted">يُحتسب التقدم من الجولات التي تحقق منها الخادم فقط.</p>`);
+    show(`<h3>📋 المهام اليومية</h3><p>الرصيد الآمن: <b>${wallet.coins} 🪙</b></p>${missions.map(m=>`<div class="admin-note"><b>${safe(m.title)}</b><p>${m.value}/${m.target} · المكافأة ${m.reward} عملة</p><button class="btn ${m.claimed?'secondary':''}" data-server-mission="${m.id}" ${(!m.completed||m.claimed)?'disabled':''}>${m.claimed?'تم الاستلام ✓':m.completed?'استلام المكافأة':'واصل اللعب في الجولات الموثقة'}</button></div>`).join('')}<p class="muted">يُحتسب التقدم من الجولات التي تحقق منها الخادم فقط.</p>`);
     document.querySelectorAll('[data-server-mission]').forEach(btn=>btn.onclick=async()=>{try{await apiCall('/api/economy/mission-claim',{method:'POST',body:JSON.stringify({missionId:btn.dataset.serverMission})});renderEconomy('missions');}catch(e){alert(e.message);}});
     return;
    }
-   show(`<h3>🛒 متجر المساعدات</h3><div class="admin-grid"><div class="admin-tile"><b>${state.wallet.coins} 🪙</b><span>رصيد الحساب</span></div><div class="admin-tile"><b>${state.wallet.hints}</b><span>مساعدات متاحة</span></div><div class="admin-tile"><b>${state.wallet.streak}</b><span>سلسلة الدخول</span></div></div><div class="admin-note"><b>حزمة المساعدات ×3</b><p>السعر: 30 عملة من محفظتك على الخادم.</p><button class="btn" id="serverBuyHints">شراء الحزمة</button></div><p class="muted">المحفظة والمشتريات تُحفظ على الخادم وترتبط بحسابك.</p>`);
+   show(`<h3>🛒 متجر المساعدات</h3><div class="admin-grid"><div class="admin-tile"><b>${wallet.coins} 🪙</b><span>رصيد الحساب</span></div><div class="admin-tile"><b>${wallet.hints}</b><span>مساعدات متاحة</span></div><div class="admin-tile"><b>${wallet.streak}</b><span>سلسلة الدخول</span></div></div><div class="admin-note"><b>حزمة المساعدات ×3</b><p>السعر: 30 عملة من محفظتك على الخادم.</p><button class="btn" id="serverBuyHints">شراء الحزمة</button></div><p class="muted">المحفظة والمشتريات تُحفظ على الخادم وترتبط بحسابك.</p>`);
    $('serverBuyHints').onclick=async()=>{try{const r=await apiCall('/api/economy/shop/hints',{method:'POST',body:'{}'});const d=load();d.hints=r.wallet.hints;save(d);renderEconomy('shop');}catch(e){alert(e.message);}};
   }catch(e){show(`<h3>تعذر تحميل المحفظة</h3><p>${safe(e.message)}</p>`);}
  }
