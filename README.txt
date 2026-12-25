@@ -1,4 +1,16 @@
-FOOTBALL QUIZ PRO 13.3.3 — FREE MODE
+FOOTBALL QUIZ PRO 13.3.4 – FREE HOTFIX
+
+Release updates
+- Repaired question-bank loading by merging bundled seed questions with persisted database questions. This recovers rooms when older database state contains an empty, stale, or malformed question array.
+- Added 50 additional football questions for friend-room matches (550 server-side questions total).
+- Hardened wallet/mission state normalization so malformed historical mission-claim values cannot crash wallet reads.
+- Hardened daily statistics against malformed historical result values.
+- Friend rooms now validate the complete question shape and return a useful diagnostic if the server question pool is genuinely unavailable.
+- Bumped the PWA cache version so clients receive the updated application shell.
+- All player features remain free in this build; payments and ads remain disabled.
+- ZIP contains one top-level Football-Quiz-Pro folder.
+
+FOOTBALL QUIZ PRO 13.3.4 — FREE MODE
 ===================================
 CURRENT ACCESS POLICY
 - All currently implemented player features are free for every user.
@@ -14,7 +26,7 @@ Release updates
 - Unified the application/package/API version at 12.0.0 (the previous health endpoint incorrectly reported 10.0.0).
 - Health endpoint now performs a lightweight PostgreSQL connectivity check and returns HTTP 503 when the configured database cannot be reached. It reports the storage mode and Node runtime without exposing credentials.
 - Service-worker cache advanced to v17 so returning PWA users receive the updated shell.
-- Preserved the existing 500-question bank, 20-stage local quiz, account system, admin question tools, verified server rounds, opt-in verified leaderboard, friend challenge rooms, backup/restore, PWA shell and optional disabled-by-default AdSense placements.
+- Preserved the existing 500-question local bank and added 50 server-side friend-room questions (550 server questions total), plus the 20-stage local quiz, account system, admin question tools, verified server rounds, opt-in verified leaderboard, friend challenge rooms, backup/restore, PWA shell and optional disabled-by-default AdSense placements.
 
 Important deployment and production limits
 ------------------------------------------
@@ -186,7 +198,7 @@ Football Quiz Pro 5.2
 - A round uses 10 random questions from the server bank; each question has a 45-second server-side deadline.
 - Correct answers are not returned by the public question-list API. They are only revealed after the player submits that question.
 - Each answer submission includes its question ID; replaying a prior question submission is rejected.
-- All 500 built-in questions are seeded into data/questions.json for server rounds; admin-added questions can also join the server pool.
+- The 500 core questions plus 50 additional friend-room questions (550 total) are seeded into data/questions.json for server rounds; admin-added questions can also join the server pool.
 - The normal offline/local quiz remains available, but its local scoring is not tamper-proof.
 - Server rounds are currently held in server memory and are lost if the server restarts. Use one server instance; this is not yet a persistent multiplayer system.
 
@@ -224,7 +236,7 @@ COMMERCIAL 9.0 — FRIEND CHALLENGE ROOMS
 - Friend-room scores are not included in the public leaderboard or cash-prize systems.
 - UI includes create/join, copy invite code, host start, live question, player status and final standings.
 
-Validation performed: server and inline-script syntax checks, 500-question bank validation, two-player room integration test (20 answer submissions across 10 questions), final result ordering, and ZIP integrity. Test used local JSON storage and a temporary pg module stub because no live PostgreSQL service was configured.
+Validation performed: server and inline-script syntax checks, 500-question local bank validation, 550-question server bank validation, two-player room startup integration test (10 questions successfully loaded), wallet-state API integration test, and ZIP integrity. Tests used local JSON storage and a temporary pg module stub; no live PostgreSQL service was configured.
 
 
 VERSION 12.3.0 - DAILY MISSIONS

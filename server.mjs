@@ -67,7 +67,14 @@ async function writeJson(name, value) {
 // A malformed JSONB field must never turn wallet/mission reads into a generic HTTP 500.
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const usersRaw = dbState?.users ?? await readJson('users.json', []);
-const questionsRaw = dbState?.questions?.length ? dbState.questions : await readJson('questions.json', []);
+// Always merge the bundled seed bank with persisted/admin questions. Older deployments
+// may contain an empty, malformed, or stale JSONB question field.
+const bundledQuestionsRaw = await readJson('questions.json', []);
+const persistedQuestionsRaw = Array.isArray(dbState?.questions) ? dbState.questions : [];
+const questionsById = new Map();
+for (const q of (Array.isArray(bundledQuestionsRaw) ? bundledQuestionsRaw : [])) if (q && q.id) questionsById.set(String(q.id), q);
+for (const q of persistedQuestionsRaw) if (q && q.id) questionsById.set(String(q.id), q);
+const questionsRaw = [...questionsById.values()];
 const progressRaw = dbState?.progress ?? await readJson('progress.json', {});
 const secureResultsRaw = dbState?.secureResults ?? await readJson('secure-results.json', []);
 const economyRaw = dbState?.economy ?? await readJson('economy.json', {});
@@ -99,7 +106,7 @@ function economyAccount(userId) {
     streak: numberOrZero(raw.streak),
     lastVisit: typeof raw.lastVisit === 'string' ? raw.lastVisit : '',
     dailyClaim: typeof raw.dailyClaim === 'string' ? raw.dailyClaim : '',
-    missionClaims: raw.missionClaims && typeof raw.missionClaims === 'object' && !Array.isArray(raw.missionClaims) ? raw.missionClaims : {}
+    missionClaims: raw.missionClaims && typeof raw.missionClaims === 'object' && !Array.isArray(raw.missionClaims) ? Object.fromEntries(Object.entries(raw.missionClaims).map(([day, ids]) => [day, Array.isArray(ids) ? ids.filter(x => typeof x === 'string') : []])) : {}
   };
   economy[userId] = repaired;
   return repaired;
@@ -113,7 +120,7 @@ async function saveEconomy() {
     else { const target=path.join(DATA,'economy.json'), tmp=`${target}.${process.pid}.${crypto.randomUUID()}.tmp`; await fs.writeFile(tmp,JSON.stringify(economy,null,2),{mode:0o600}); await fs.rename(tmp,target); }
   } finally { release(); }
 }
-function dailyMetrics(userId, day=utcDay()) { const rows=(Array.isArray(secureResults)?secureResults:[]).filter(r=>r && typeof r==='object' && r.userId===userId && String(r.finishedAt||'').slice(0,10)===day); return { rounds:rows.length, correct:rows.reduce((n,r)=>n+(Number(r.correct)||0),0), points:rows.reduce((n,r)=>n+(Number(r.points)||0),0) }; }
+function dailyMetrics(userId, day=utcDay()) { const rows=(Array.isArray(secureResults)?secureResults:[]).filter(r=>r && typeof r==='object' && r.userId===userId && typeof r.finishedAt==='string' && r.finishedAt.slice(0,10)===day); return { rounds:rows.length, correct:rows.reduce((n,r)=>n+(Number.isFinite(Number(r.correct))?Math.max(0,Number(r.correct)):0),0), points:rows.reduce((n,r)=>n+(Number.isFinite(Number(r.points))?Math.max(0,Number(r.points)):0),0) }; }
 
 const clean = (s, max = 80) => String(s ?? '').trim().slice(0, max);
 const emailNorm = s => clean(s, 254).toLowerCase();
@@ -186,6 +193,7 @@ const server = http.createServer(async (req, res) => {
     for (const [key, value] of friendRooms) if (now - value.lastActivityAt > 60 * 60 * 1000 || (value.status === 'finished' && now - value.finishedAt > 10 * 60 * 1000)) friendRooms.delete(key);
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const route = url.pathname;
+    const user = sessionUser(req);
     // Reject cross-site state-changing browser requests (CSRF protection).
     if (['POST','PUT','PATCH','DELETE'].includes(req.method)) {
       const origin = req.headers.origin;
@@ -288,7 +296,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && route === '/api/logout') { const u = sessionUser(req); if (u) { const token = (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('fqp_session='))?.slice(12); if(token) sessions.delete(token); for (const [id, round] of secureRounds) if (round.userId === u.id) secureRounds.delete(id); } clearCookie(res); return json(res, 200, { ok: true }); }
     if (req.method === 'GET' && route === '/api/questions') return json(res, 200, { questions: questions.map(({id,question,options,category,difficulty})=>({id,question,options,category,difficulty})) });
     if(req.method==='POST'&&route==='/api/paymob/webhook') return json(res,410,{error:'المدفوعات متوقفة حالياً؛ جميع المميزات مجانية.'});
-    const user = sessionUser(req);
     if(req.method==='GET'&&route==='/api/membership/plans') return json(res,200,{currency:'EGP',billingEnabled:false,mode:'free',plans:[{id:'free',monthly:0,annual:0}]});
     if(req.method==='GET'&&route==='/api/membership/me'){if(!requireAuth(user,res))return;return json(res,200,{membership:{plan:'free',status:'free',expiresAt:null}});}
     if(req.method==='POST'&&route==='/api/membership/checkout') return json(res,410,{error:'الاشتراكات متوقفة حالياً؛ جميع المميزات مجانية.'});
@@ -394,9 +401,9 @@ const server = http.createServer(async (req, res) => {
         if (room.hostId !== user.id) return json(res, 403, { error: 'صاحب الغرفة فقط يمكنه بدء المباراة' });
         if (room.status !== 'waiting') return json(res, 409, { error: 'المباراة بدأت بالفعل' });
         if (room.players.length < 2) return json(res, 409, { error: 'لازم لاعب آخر ينضم قبل البداية' });
-        const valid = questions.filter(q => q && q.id && q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
-        if (valid.length < 5) return json(res, 503, { error: 'لا توجد أسئلة كافية' });
-        room.questions = [...valid].sort(() => Math.random() - 0.5).slice(0, 10);
+        const valid = questions.filter(q => q && q.id && typeof q.question === 'string' && q.question.trim() && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === 'string' && x.trim()) && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
+        if (valid.length < 5) { console.error(`Friend room question pool too small: ${valid.length} valid / ${questions.length} loaded`); return json(res, 503, { error: `بنك أسئلة الغرف غير جاهز حالياً (${valid.length} سؤال صالح). حدّث الملفات وأعد تشغيل التطبيق.` }); }
+        room.questions = [...valid].sort(() => Math.random() - 0.5).slice(0, Math.min(10, valid.length));
         room.status = 'playing'; room.index = 0; room.startedAt = Date.now(); room.questionStartedAt = Date.now();
         return json(res, 200, { room: roomPublic(room, user.id) });
       }
