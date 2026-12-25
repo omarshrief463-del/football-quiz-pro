@@ -1,3 +1,9 @@
+Football Quiz Pro v18.2.1 — FOOTER VERSION SYNC FIX
+FIX: Visible footer, package metadata, and API health version now match at 18.2.1.
+FIX: Manual update checker and Service Worker registration use build 18.2.1.
+FIX: Advanced PWA shell cache from v59 to v60 so installed apps fetch the corrected interface.
+Preserved existing features and all project files. ZIP keeps all files inside one top-level Football-Quiz-Pro folder.
+
 Football Quiz Pro v17.2.1 — WEEKLY CUP + MANUAL UPDATE CHECK
 ======================================================
 NEW: Weekly tournament with a fixed 10-question set shared by all players during the same UTC week.
