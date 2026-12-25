@@ -1,6 +1,8 @@
+Football Quiz Pro 16.2.0 — Speed Challenge NEW
+
 Football Quiz Pro 16.1.0 — SEO metadata, structured data and FAQ update
 
-CURRENT RELEASE NOTICE (v16.0.2)
+CURRENT RELEASE NOTICE (v16.2.0)
 All player features are free. GET /api/membership/plans returns the Free plan only; GET /api/membership/me reports Free; POST /api/membership/checkout and POST /api/paymob/webhook are disabled (HTTP 410).
 
 Version 10.0: visual refresh only; API contracts and gameplay endpoints remain unchanged.

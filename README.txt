@@ -1,3 +1,15 @@
+FOOTBALL QUIZ PRO — RELEASE 16.2.0
+
+NEW — SPEED CHALLENGE
+- Added a 10-question speed challenge from the home screen.
+- Each question has a 10-second answer window.
+- Speed mode uses the existing 500-question bank and avoids previously seen questions.
+- Best correct-answer count and number of speed rounds are saved in local player progress.
+- Speed challenge is free and marked NEW in the interface.
+- Service worker shell cache advanced to v45.
+
+Preserved: SEO metadata, sitemap, 500-question bank, 20 stages, accounts, friend rooms, verified rounds, admin panel, AdSense configuration and PWA update flow.
+
 FOOTBALL QUIZ PRO — RELEASE 16.1.0
 
 NEW — SEO & DISCOVERABILITY
