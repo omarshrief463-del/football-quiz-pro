@@ -1,3 +1,11 @@
+Football Quiz Pro 16.3.0 — Release Notes
+
+CURRENT RELEASE NOTICE (v16.3.0)
+- Local pass-and-play 1-vs-1 duel (10 questions, alternating turns).
+- Recent 10-round history stored on the current device.
+- Hardened no-assist mode: lifelines are hidden, inert, and blocked in speed/penalty/duel/verified rounds.
+- PWA shell cache v49.
+
 Football Quiz Pro 16.2.2 — Speed Challenge Lifeline Lock Fix
 
 CURRENT RELEASE NOTICE (v16.2.2)

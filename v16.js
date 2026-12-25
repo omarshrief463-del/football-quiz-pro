@@ -13,7 +13,7 @@ css.textContent=`
 .v16-node:disabled{opacity:.4;cursor:default}
 .v16-node b{display:block;color:var(--gold)}
 .v16-life{display:flex;gap:8px;margin:10px 0}
-.v16-life.is-no-assist{display:none!important}
+.v16-life.is-no-assist,.v16-life[hidden],.v16-life[aria-hidden="true"]{display:none!important}
 .v16-life button{flex:1;min-height:44px;border-radius:12px}
 .v16-life button:disabled{opacity:.35}
 .v16-shots{text-align:center;font-size:26px;letter-spacing:6px}
@@ -25,16 +25,17 @@ document.head.append(css);
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const home=$('home'), hero=home.querySelector('.hero');
-const menu=el('div','v16-menu','<button data-go="map">🗺️ مشوار البطولة</button><button data-go="pen">🥅 ضربات الترجيح</button><button data-go="daily">📅 تحدي اليوم</button><button data-go="review"></button>');
+const menu=el('div','v16-menu','<button data-go="map">🗺️ مشوار البطولة</button><button data-go="pen">🥅 ضربات الترجيح</button><button data-go="daily">📅 تحدي اليوم</button><button data-go="review"></button><button data-go="duel">⚔️ مواجهة 1 ضد 1 <span class="v16-new">NEW</span></button><button data-go="history">📚 سجل الجولات <span class="v16-new">NEW</span></button>');
 const map=el('div','v16-map hidden');
-hero.after(menu,map);
+const historyPanel=el('section','card hidden'); historyPanel.style.margin='14px 0';
+hero.after(menu,map,historyPanel);
 const hub=$('fqpSeasonHub'); if(hub)$('stages').after(hub);
 const life=el('div','v16-life','<button data-l="half">حذف إجابتين</button><button data-l="swap">تغيير السؤال</button><button data-l="time">+15 ثانية</button>');
 const noAssistBadge=el('span','new-tag hidden','قفل المساعدات · NEW');
 $('roundLabel').after(noAssistBadge);
 const shots=el('div','v16-shots');
 $('answers').before(shots); $('answers').after(life);
-let round=null, used={}, kicks=[];
+let round=null, used={}, kicks=[], duelScores=[0,0], duelTurn=0;
 const reviewPool=()=>{const w=load().wrong||[];return BANK.filter(q=>w.includes(q.q));};
 const label=()=>menu.querySelector('[data-go=review]').textContent=`🔁 مراجعة أخطائي (${reviewPool().length})`;
 function custom(kind,list){
@@ -62,41 +63,41 @@ menu.onclick=e=>{
     const list=shuffle(reviewPool()).slice(0,10);
     if(list.length)custom('review',list);else $('notice').textContent='مفيش أخطاء للمراجعة دلوقتي.';
   }
+  if(go==='duel'){duelScores=[0,0];duelTurn=0;custom('duel',shuffle(BANK.slice()).slice(0,10));}
+  if(go==='history'){renderHistory();historyPanel.classList.toggle('hidden');historyPanel.scrollIntoView({behavior:'smooth',block:'nearest'});}
 };
 const isNoAssistRound=()=>mode==='blitz' || /تحدي السرعة|بدون مساعدات/.test($('roundLabel').textContent||'');
 const lifeState=()=>{
-  // Use the visible round label as a second source of truth: some embedded/PWA builds
-  // can retain a stale mode binding while the speed round itself is already active.
   const noAssist=isNoAssistRound();
-  const blocked=noAssist||mode==='pen'||secureMode;
-  life.classList.toggle('is-no-assist',noAssist);
-  life.classList.toggle('hidden',blocked);
-  if(noAssist){
-    life.hidden=true;
-    life.setAttribute('aria-hidden','true');
-    life.style.setProperty('display','none','important');
-  }else{
-    life.hidden=blocked;
-    life.setAttribute('aria-hidden',String(blocked));
-    if(blocked) life.style.setProperty('display','none','important');
-    else life.style.removeProperty('display');
-  }
+  const blocked=noAssist||mode==='pen'||mode==='duel'||secureMode;
+  life.hidden=blocked; life.inert=blocked;
+  life.setAttribute('aria-hidden',String(blocked));
+  life.style.setProperty('display',blocked?'none':'flex','important');
+  life.style.pointerEvents=blocked?'none':'auto';
   noAssistBadge.classList.toggle('hidden',!noAssist);
+  noAssistBadge.textContent=noAssist?'بدون مساعدات · NEW':'';
   life.querySelectorAll('button').forEach(b=>{
     const k=b.dataset.l;
     b.disabled=blocked||answered||used[k]||(k==='swap'&&mode==='daily');
   });
+  $('hintBtn').disabled=blocked;
+  if(noAssist)$('hintBtn').textContent='⚡ بدون مساعدات';
 };
 // Re-check whenever the round label changes. This covers embedded/PWA builds where
 // the base quiz renderer updates the label after the first state pass.
 const roundLabelObserver=new MutationObserver(()=>lifeState());
 roundLabelObserver.observe($('roundLabel'),{childList:true,characterData:true,subtree:true});
 lifeState();
+function renderHistory(){
+  const rows=load().recentRounds||[];
+  historyPanel.innerHTML=`<h3>📚 سجل آخر الجولات <span class="v16-new">NEW</span></h3>${rows.length?rows.map(r=>`<div class="admin-tile" style="margin:8px 0"><b>${r.label}</b><span>${r.correct}/${r.total} صحيحة · ${r.score} نقطة · ${r.date}</span></div>`).join(''):'<p class="muted">لسه مفيش جولات مكتملة. العب جولة وهتظهر هنا.</p>'}`;
+}
 const baseShow=showQuestion;
 showQuestion=function(){
   if(round!==questions){round=questions;used={};}
   baseShow();
   if(mode==='pen'){seconds=8;$('time').textContent=seconds;$('roundLabel').textContent=`ضربة ${index+1} / 5`;}
+  if(mode==='duel')$('roundLabel').textContent=`⚔️ مواجهة 1 ضد 1 · دور اللاعب ${duelTurn+1} · السؤال ${index+1}/10`;
   shots.textContent=mode==='pen'?[0,1,2,3,4].map(i=>kicks[i]||'⚪').join(''):'';
   lifeState();
 };
@@ -118,6 +119,7 @@ choose=function(i){
   if(secureMode||answered)return baseChoose(i);
   const q=questions[index];
   baseChoose(i);
+  if(mode==='duel'&&i===q.k)duelScores[duelTurn]++;
   const d=load(), wrong=new Set(d.wrong||[]);
   i===q.k?wrong.delete(q.q):wrong.add(q.q);
   d.wrong=[...wrong];save(d);
@@ -126,12 +128,19 @@ choose=function(i){
     shots.textContent=[0,1,2,3,4].map(n=>kicks[n]||'⚪').join('');
     $('feedback').textContent=(i===q.k?'جووول! ':'ضاعت الضربة. ')+(i===q.k?'':`الإجابة: ${q.a[q.k]}`);
   }
+  if(mode==='duel')$('feedback').textContent+=(i===q.k?' · نقطة للاعب '+(duelTurn+1):' · لم تُحتسب نقطة للاعب '+(duelTurn+1));
+  if(mode==='duel'&&index<questions.length-1){duelTurn=1-duelTurn;$('roundLabel').textContent=`⚔️ مواجهة 1 ضد 1 · دور اللاعب ${duelTurn+1} · السؤال ${index+1}/10`;}
   lifeState();
 };
 const baseFinish=finish;
 finish=function(){
   const stage=currentStage, ratio=correct/questions.length;
+  const finishedMode=mode, finishedCorrect=correct, finishedTotal=questions.length, finishedScore=score;
   baseFinish();
+  const dHist=load();dHist.recentRounds=Array.isArray(dHist.recentRounds)?dHist.recentRounds:[];
+  const modeNames={blitz:'تحدي السرعة',daily:'تحدي اليوم',pen:'ضربات الترجيح',review:'مراجعة الأخطاء',duel:'مواجهة 1 ضد 1'};
+  dHist.recentRounds.unshift({label:modeNames[finishedMode]||(stage?'المرحلة '+stage:'جولة عادية'),correct:finishedCorrect,total:finishedTotal,score:finishedScore,date:new Date().toLocaleDateString('ar-EG')});dHist.recentRounds=dHist.recentRounds.slice(0,10);save(dHist);
+  if(finishedMode==='duel'){$('resultTitle').textContent=duelScores[0]===duelScores[1]?'تعادل مثير!':duelScores[0]>duelScores[1]?'اللاعب الأول فاز!':'اللاعب الثاني فاز!';$('resultText').textContent=`نتيجة المواجهة: اللاعب الأول ${duelScores[0]} – ${duelScores[1]} اللاعب الثاني. كل لاعب جاوب 5 أسئلة.`;}
   if(stage){
     const s=ratio>=.9?3:ratio>=.8?2:ratio>=.7?1:0, d=load();
     d.stars={...d.stars,[stage]:Math.max(d.stars?.[stage]||0,s)};save(d);

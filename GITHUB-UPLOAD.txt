@@ -1,3 +1,10 @@
+Football Quiz Pro 16.3.0 — DUEL + HISTORY + HARD NO-ASSIST LOCK
+
+Upload the complete contents of the Football-Quiz-Pro folder to the existing main branch. Keep all existing environment variables and hosting settings.
+
+NEW in 16.3.0: local 1-vs-1 duel, recent-round history, and hardened no-assist lock.
+PWA shell cache: v49.
+
 Football Quiz Pro 16.2.2 — Speed Challenge Lifeline Lock Fix
 
 Upload the contents of the Football-Quiz-Pro folder to the existing deployment repository.

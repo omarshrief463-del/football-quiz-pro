@@ -1,3 +1,15 @@
+Football Quiz Pro v16.3.0 — DUEL + HISTORY + HARD NO-ASSIST LOCK
+
+NEW: Local 1-vs-1 pass-and-play duel: 10 questions, alternating turns, 5 questions per player, automatic winner/tie result.
+NEW: Recent rounds history: stores and displays the latest 10 completed local rounds with mode, score, correct answers and date.
+FIX: Speed Challenge lifeline row is now force-hidden with hidden/inert/ARIA state and pointer-event blocking; no helper action can run in no-assist, penalty, duel or verified rounds.
+FIX: Main helper control is disabled consistently in every blocked round; the speed round keeps a clear “بدون مساعدات” indicator.
+NEW labels are used only on features introduced in this release; older tournament map, penalty shootout, daily challenge and mistake review are not marked NEW.
+PWA shell cache bumped to v49 so installed clients can detect the new release.
+
+Preserved: 500-question bank, 20 stages, existing player progress, accounts, friend rooms, verified rounds, admin panel, SEO files, AdSense configuration, PWA install/update flow, existing modes and helper inventory.
+ZIP structure: all project files are inside one top-level Football-Quiz-Pro folder.
+
 Football Quiz Pro v16.2.3 — NO-ASSIST ROUND VISIBILITY FIX
 
 NEW: Robustly hides all three lifeline buttons during Speed Challenge / no-assist rounds.
