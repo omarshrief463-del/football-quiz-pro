@@ -357,7 +357,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <h2>رحلة البطولات · اختر مرحلتك</h2><div id="stages"></div><h2>العب على مزاجك · التصنيفات</h2><div class="categories" id="categories"></div>
 <div class="toolbar" aria-label="قائمة حسابي">
 <div class="account-menu-head"><div><span class="account-menu-kicker">مساحتك الشخصية</span><h3>حسابي وأدوات اللاعب</h3><p>كل اختصاراتك مرتبة في مكان واحد.</p></div><span class="account-menu-mark">👤</span></div>
-<div class="account-quick"><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button></div>
+<div class="account-quick"><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="tournamentsBtn">🏆 بطولات الأصدقاء</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button></div>
 <div class="account-menu-groups">
 <section class="account-group"><h4>🎮 اللعب والتحديات</h4><div class="account-group-grid"><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button></div></section>
 <section class="account-group"><h4>📈 تقدمي وإنجازاتي</h4><div class="account-group-grid"><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button></div></section>
@@ -374,7 +374,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v19.0.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v20.0.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -724,6 +724,38 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
    $('createFriendRoom').onclick=async()=>{try{const r=await roomRequest('/api/rooms/create',{method:'POST',body:'{}'});activeRoomCode=r.code;renderRoom(r.room);roomPoll=setInterval(pollRoom,2500);}catch(e){alert(e.message);}};
    $('joinFriendRoom').onclick=async()=>{try{const code=$('friendRoomCode').value.trim().toUpperCase();const r=await roomRequest('/api/rooms/join',{method:'POST',body:JSON.stringify({code})});activeRoomCode=code;renderRoom(r.room);roomPoll=setInterval(pollRoom,2500);}catch(e){alert(e.message);}};
  });
+ // Private knockout tournaments (4 or 8 players).
+ let activeTournamentCode='', tournamentPoll=null;
+ const tournamentRequest=(path,opts={})=>apiCall(path,opts);
+ const tournamentPanel=html=>show(`<h3>🏆 بطولة الأصدقاء</h3>${html}`);
+ const renderTournament=t=>{
+   const bracket=t.bracket.map(r=>`<div class="admin-note"><b>${t.size===4?'نصف النهائي':r.round===1?'ربع النهائي':r.round===2?'نصف النهائي':'النهائي'} · الجولة ${r.round}</b>${r.matches.map(m=>`<p>${escHtml(m.names[0])} ${m.status==='finished'?`<b>${m.scores[0]} - ${m.scores[1]}</b>`:'ضد'} ${escHtml(m.names[1])}${m.winner?` · 🏅 ${escHtml(m.winner)}`:''}</p>`).join('')}</div>`).join('');
+   let html=`<p>كود البطولة: <b style="font-size:24px;letter-spacing:3px;color:var(--green)">${t.code}</b> <button class="btn secondary" id="copyTournamentCode">نسخ الكود</button></p><p>المشاركون: ${t.players.length} / ${t.size} · ${t.status==='waiting'?'في انتظار اكتمال العدد':t.status==='finished'?'انتهت البطولة':'جارية'}</p><div class="admin-grid">${t.players.map((p,i)=>`<div class="admin-tile"><b>${i+1}. ${escHtml(p.name)}</b></div>`).join('')}</div>`;
+   if(t.status==='waiting')html+=t.isHost?`<button class="btn" id="startTournament" ${t.players.length!==t.size?'disabled':''}>ابدأ البطولة</button><p class="muted">لازم يكتمل العدد المحدد قبل البداية.</p>`:'<p class="muted">في انتظار اكتمال المشاركين وبدء المنظم.</p>';
+   if(t.match&&t.status==='playing'){
+     html+=`<div class="admin-note"><b>الجولة ${t.roundNumber} · ضد ${escHtml(t.match.opponent||'الخصم')}</b><p>نتيجتك ${t.match.myScore} - ${t.match.opponentScore} الخصم</p>`;
+     if(t.match.status==='finished')html+=`<p>انتهت مباراتك. الفائز: ${escHtml(t.match.winner||'')}</p>`;
+     else if(t.match.myAnswered)html+='<p>تم تسجيل إجابتك، انتظر الخصم.</p>';
+     else if(t.match.question)html+=`<b>${escHtml(t.match.question.question)}</b><div class="room-options">${t.match.question.options.map((o,i)=>`<button class="btn secondary tournament-answer" data-answer="${i}">${escHtml(o)}</button>`).join('')}</div>`;
+     html+='</div>';
+   }
+   if(bracket)html+=`<h4>جدول البطولة</h4>${bracket}`;
+   if(t.status==='finished')html+=`<h3>🏆 بطل البطولة: ${escHtml(t.champion?.name||'')}</h3><button class="btn secondary" id="closeTournament">إغلاق</button>`;
+   html+='<button class="btn secondary" id="leaveTournament">🚪 مغادرة / إغلاق</button>';tournamentPanel(html);
+   $('copyTournamentCode')?.addEventListener('click',()=>navigator.clipboard?.writeText(t.code).then(()=>alert('تم نسخ الكود')).catch(()=>{}));
+   $('startTournament')?.addEventListener('click',async()=>{try{const r=await tournamentRequest(`/api/tournaments/${activeTournamentCode}/start`,{method:'POST',body:'{}'});renderTournament(r.tournament);}catch(e){alert(e.message);}});
+   document.querySelectorAll('.tournament-answer').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;try{const r=await tournamentRequest(`/api/tournaments/${activeTournamentCode}/answer`,{method:'POST',body:JSON.stringify({questionId:t.match.question.id,answerIndex:Number(b.dataset.answer)})});renderTournament(r.tournament);}catch(e){alert(e.message);b.disabled=false;}}));
+   $('leaveTournament')?.addEventListener('click',async()=>{if(t.status!=='waiting'&&!confirm('إغلاق شاشة البطولة؟ ستظل البطولة جارية ويمكنك الرجوع بالكود.'))return;if(t.status==='waiting')try{await tournamentRequest(`/api/tournaments/${activeTournamentCode}/leave`,{method:'POST',body:'{}'});}catch(e){}if(tournamentPoll)clearInterval(tournamentPoll);tournamentPoll=null;activeTournamentCode='';hide();});
+   $('closeTournament')?.addEventListener('click',()=>{if(tournamentPoll)clearInterval(tournamentPoll);tournamentPoll=null;activeTournamentCode='';hide();});
+ };
+ const pollTournament=async()=>{if(!activeTournamentCode)return;try{const r=await tournamentRequest(`/api/tournaments/${activeTournamentCode}/state`);renderTournament(r.tournament);}catch(e){if(tournamentPoll)clearInterval(tournamentPoll);tournamentPoll=null;tournamentPanel(`<p>${escHtml(e.message)}</p>`);}};
+ $('tournamentsBtn')?.addEventListener('click',()=>{
+   if(!accountUser){tournamentPanel('<p>سجّل الدخول أولاً لإنشاء بطولة أو الانضمام إليها.</p>');return;}
+   if(tournamentPoll)clearInterval(tournamentPoll);activeTournamentCode='';
+   tournamentPanel('<p>كوّن بطولة خروج مغلوب مع أصحابك، من 4 أو 8 لاعبين، مع جدول مباريات حتى النهائي.</p><label for="tournamentSize">عدد اللاعبين</label><select id="tournamentSize"><option value="4">4 لاعبين</option><option value="8">8 لاعبين</option></select><button class="btn" id="createTournament">إنشاء بطولة</button><div class="admin-note"><label for="tournamentCode">كود البطولة</label><input id="tournamentCode" maxlength="6" placeholder="مثال: A1B2C3"/><button class="btn secondary" id="joinTournament">انضمام</button></div>');
+   $('createTournament').onclick=async()=>{try{const r=await tournamentRequest('/api/tournaments/create',{method:'POST',body:JSON.stringify({size:Number($('tournamentSize').value)})});activeTournamentCode=r.code;renderTournament(r.tournament);tournamentPoll=setInterval(pollTournament,2500);}catch(e){alert(e.message);}};
+   $('joinTournament').onclick=async()=>{try{const code=$('tournamentCode').value.trim().toUpperCase();const r=await tournamentRequest('/api/tournaments/join',{method:'POST',body:JSON.stringify({code})});activeTournamentCode=code;renderTournament(r.tournament);tournamentPoll=setInterval(pollTournament,2500);}catch(e){alert(e.message);}};
+ });
  $('plansBtn')?.addEventListener('click',()=>{
   show(`<div class="pricing-head"><span class="eyebrow">كل المميزات متاحة</span><h3>⭐ Football Quiz Pro — مجاني بالكامل حالياً</h3><p class="muted">كل أدوات الموقع مفتوحة لكل المستخدمين بدون اشتراك أو دفع.</p></div><div class="admin-grid"><article class="admin-note"><b>⚽ اللعب والمراحل</b><p>كل الأسئلة والمراحل والتصنيفات متاحة مجاناً.</p></article><article class="admin-note"><b>🎯 التحديات</b><p>التحدي اليومي والجولات الموثقة وغرف الأصدقاء متاحة مجاناً.</p></article><article class="admin-note"><b>🏆 التقدم والإنجازات</b><p>الإحصائيات ومسيرة اللاعب والترتيب والإنجازات متاحة مجاناً.</p></article><article class="admin-note"><b>🪙 المحفظة والمتجر</b><p>العملات والمكافآت والمهام والمتجر متاحة مجاناً.</p></article></div><p class="muted">لن يتم طلب اشتراك أو بيانات دفع. أي نظام مدفوع سيُضاف لاحقاً بعد إعلان واضح.</p>`);
  });
@@ -744,7 +776,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='19.0.0';
+    const APP_UI_VERSION='20.0.0';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -766,7 +798,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=19.0.0',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=20.0.0',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -801,7 +833,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=19.0.0',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=20.0.0',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -987,13 +1019,14 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
-   {version:'19.0.0',date:'آخر تحديث',tag:'NEW',title:'كأس الأسبوع ونظام المنافسة',items:['إضافة كأس أسبوعي يتجدد تلقائياً كل أسبوع بهدف 30 إجابة صحيحة.','منح 250 نقطة إضافية مرة واحدة عند إكمال كأس الأسبوع.','ربط تقدم الكأس ببيانات تقدم اللاعب ومزامنتها مع الحساب.']},
+   {version:'20.0.0',date:'آخر تحديث',tag:'NEW',title:'بطولات الأصدقاء بنظام خروج المغلوب',items:['إنشاء بطولة خاصة من 4 أو 8 لاعبين بكود دعوة.','قرعة تلقائية ومباريات server-authoritative حتى النهائي.','أسئلة ونتائج لكل مواجهة، وجدول أدوار وإعلان البطل.','كسر التعادل بعدد الإجابات الصحيحة ثم قرعة عادلة عند استمرار التعادل.']},
+   {version:'19.0.0',date:'سابقاً',tag:'NEW',title:'كأس الأسبوع ونظام المنافسة',items:['إضافة كأس أسبوعي يتجدد تلقائياً كل أسبوع بهدف 30 إجابة صحيحة.','منح 250 نقطة إضافية مرة واحدة عند إكمال كأس الأسبوع.','ربط تقدم الكأس ببيانات تقدم اللاعب ومزامنتها مع الحساب.']},
    {version:'18.2.2',date:'إصدار سابق',tag:'NEW',title:'سجل التحديثات داخل التطبيق',items:['إضافة صفحة «إيه الجديد؟» للوصول السريع إلى تفاصيل آخر التحديثات.','إضافة سجل للإصدارات الأخيرة حتى تعرف ما الذي تغيّر دون الرجوع للمحادثات.']},
    {version:'18.2.1',date:'الإصدار السابق',title:'توحيد رقم الإصدار',items:['توحيد رقم الإصدار الظاهر أسفل الصفحة مع رقم واجهة التطبيق.','تحديث نسخة ملفات التطبيق المؤقتة لضمان ظهور التحديث الجديد.']},
    {version:'18.2.0',date:'قبل الإصدار السابق',title:'سجل المشتريات',items:['إضافة سجل لآخر عمليات الشراء مع حالة العملية وتاريخها.','عرض قيمة وكمية العملية، مع ملخص رصيد المساعدات والعملات.']},
    {version:'18.1.3',date:'إصدار سابق',title:'مزامنة المحفظة داخل اللعب',items:['تحسين مزامنة رصيد المساعدات والعملات بين المتجر وشاشة اللعب.']}
   ];
-  panel.innerHTML='<div class="commercial-panel" dir="rtl"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="eyebrow">FOOTBALL QUIZ PRO</span><h3 style="margin:5px 0">🆕 إيه الجديد في التحديثات؟</h3><p class="muted">كل إصدار وأهم الإضافات والتعديلات اللي نزلت فيه.</p></div><span class="pill">الإصدار الحالي 19.0.0</span></div><div class="admin-grid" style="margin-top:14px">'+releases.map((r,i)=>'<article class="admin-note" style="text-align:right"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>الإصدار '+r.version+'</b><small class="muted">'+r.date+'</small></div><h4 style="margin:9px 0">'+r.title+(r.tag?' <span class="pill">'+r.tag+'</span>':'')+'</h4><ul style="padding-right:20px;margin:8px 0">'+r.items.map(x=>'<li style="margin:6px 0">'+x+'</li>').join('')+'</ul></article>').join('')+'</div><button class="btn secondary" id="fqpCloseChangelog" type="button" style="margin-top:12px">إغلاق</button></div>';
+  panel.innerHTML='<div class="commercial-panel" dir="rtl"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="eyebrow">FOOTBALL QUIZ PRO</span><h3 style="margin:5px 0">🆕 إيه الجديد في التحديثات؟</h3><p class="muted">كل إصدار وأهم الإضافات والتعديلات اللي نزلت فيه.</p></div><span class="pill">الإصدار الحالي 20.0.0</span></div><div class="admin-grid" style="margin-top:14px">'+releases.map((r,i)=>'<article class="admin-note" style="text-align:right"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>الإصدار '+r.version+'</b><small class="muted">'+r.date+'</small></div><h4 style="margin:9px 0">'+r.title+(r.tag?' <span class="pill">'+r.tag+'</span>':'')+'</h4><ul style="padding-right:20px;margin:8px 0">'+r.items.map(x=>'<li style="margin:6px 0">'+x+'</li>').join('')+'</ul></article>').join('')+'</div><button class="btn secondary" id="fqpCloseChangelog" type="button" style="margin-top:12px">إغلاق</button></div>';
   panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});
   document.getElementById('fqpCloseChangelog')?.addEventListener('click',()=>panel.classList.add('hidden'));
  };

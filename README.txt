@@ -1,3 +1,9 @@
+Football Quiz Pro 20.0.0 — Friends Knockout Tournaments
+
+NEW: Private 4/8-player knockout tournaments with invite codes, server-owned match questions and scoring, automatic bracket progression, and a champion result. Tie-break: correct answers, then a fair random draw if still tied.
+
+Important: tournament lobbies and active matches are held in server memory in this release. They are single-process and are cleared if the server restarts; do not treat them as persistent tournament records.
+
 Football Quiz Pro 19.0.0 — Weekly Cup
 
 NEW: Added a weekly cup challenge: 30 correct answers per local week grants 250 bonus points once. Progress is stored with the existing player progress and sync flow.

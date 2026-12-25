@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "19.0.0",
+  "version": "20.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 19.0.0: Weekly Cup",
+  "description": "Football Quiz Pro 20.0.0: Friends Knockout Tournaments",
   "dependencies": {
     "pg": "^8.16.3"
   }

@@ -32,6 +32,8 @@ const googleOAuthStates = new Map();
 const secureRounds = new Map();
 // Friend rooms are server-authoritative and intentionally single-process for this MVP.
 const friendRooms = new Map();
+// Private knockout tournaments (4 or 8 players), server-authoritative for each match.
+const tournaments = new Map();
 
 await fs.mkdir(DATA, { recursive: true });
 async function readJson(name, fallback) {
@@ -217,6 +219,12 @@ function roomPublic(room, userId) {
   return { code: room.code, status: room.status, host: room.players.find(p => p.userId === room.hostId)?.name || '', isHost: room.hostId === userId, players: room.players.map(p => ({ name: p.name, score: p.score, correct: p.correct, answeredCurrent: !!(q && p.answers.some(a => a.questionId === q.id)) })), questionNumber: room.status === 'playing' ? room.index + 1 : 0, total: room.questions.length, question: q ? { id: q.id, question: q.question, options: q.options, category: q.category, difficulty: q.difficulty } : null, myAnswered: !!(q && room.players.find(p => p.userId === userId)?.answers.some(a => a.questionId === q.id)), results: room.status === 'finished' ? [...room.players].sort((a,b) => b.score-a.score || b.correct-a.correct).map((p,i) => ({ rank:i+1, name:p.name, score:p.score, correct:p.correct })) : [] };
 }
 
+
+function tournamentPublic(t,userId){
+  const round=t.rounds[t.roundIndex]||[];const match=round.find(m=>m.players.includes(userId));const slot=match?match.players.indexOf(userId):-1;const q=match?.status==='playing'?match.questions[match.index]:null;
+  return {code:t.code,size:t.size,status:t.status,isHost:t.hostId===userId,players:t.players.map(p=>({name:p.name})),roundNumber:t.roundIndex+1,totalRounds:Math.log2(t.size),champion:t.champion,match:match?{status:match.status,opponent:match.names[1-slot],myScore:match.scores[slot],opponentScore:match.scores[1-slot],myCorrect:match.correct[slot],opponentCorrect:match.correct[1-slot],questionNumber:match.index+1,total:match.questions.length,myAnswered:!!q&&match.answers[slot].some(a=>a.questionId===q.id),question:q?{id:q.id,question:q.question,options:q.options,category:q.category,difficulty:q.difficulty}:null,winner:match.status==='finished'?match.names[match.players.indexOf(match.winnerId)]:null}:null,bracket:t.rounds.map((r,i)=>({round:i+1,matches:r.map(m=>({names:m.names,status:m.status,scores:m.scores,winner:m.status==='finished'?m.names[m.players.indexOf(m.winnerId)]:null}))}))};
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     // Bound in-memory state: expired sessions, rate-limit buckets and abandoned rounds are discarded.
@@ -226,6 +234,7 @@ const server = http.createServer(async (req, res) => {
     for (const [key, value] of googleOAuthStates) if (value.expires < now) googleOAuthStates.delete(key);
     for (const [key, value] of secureRounds) if (now - (value.lastActivityAt || value.startedAt) > 15 * 60 * 1000) secureRounds.delete(key);
     for (const [key, value] of friendRooms) if (now - value.lastActivityAt > 60 * 60 * 1000 || (value.status === 'finished' && now - value.finishedAt > 10 * 60 * 1000)) friendRooms.delete(key);
+    for (const [key, value] of tournaments) if (now - value.lastActivityAt > 24 * 60 * 60 * 1000 || (value.status === 'finished' && now - value.finishedAt > 24 * 60 * 60 * 1000)) tournaments.delete(key);
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const route = url.pathname;
     const user = sessionUser(req);
@@ -597,6 +606,77 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'GET' && action === 'state') return json(res, 200, { room: roomPublic(room, user.id) });
     }
+    // Private knockout tournaments: 4/8 entrants, server-owned questions and scores.
+    if (req.method === 'POST' && route === '/api/tournaments/create') {
+      if (!requireAuth(user, res)) return;
+      if (!rateLimit(req, 'tournament-create', 3, 60 * 60 * 1000)) return json(res, 429, { error: 'أنشأت بطولات كثيرة، حاول لاحقاً' });
+      const b = await body(req), size = Number(b.size) === 8 ? 8 : 4;
+      if (tournaments.size >= 100) return json(res, 503, { error: 'البطولات ممتلئة حالياً، حاول لاحقاً' });
+      let code = ''; for (let n=0;n<20 && (!code || tournaments.has(code));n++) code=crypto.randomBytes(3).toString('hex').toUpperCase();
+      const t = { code, hostId:user.id, size, status:'waiting', players:[{userId:user.id,name:user.name}], rounds:[], roundIndex:0, lastActivityAt:Date.now(), createdAt:Date.now(), champion:null };
+      tournaments.set(code,t); return json(res,201,{code,tournament:tournamentPublic(t,user.id)});
+    }
+    if (req.method === 'POST' && route === '/api/tournaments/join') {
+      if (!requireAuth(user,res)) return;
+      const b=await body(req), code=clean(b.code,6).toUpperCase(), t=tournaments.get(code);
+      if(!t) return json(res,404,{error:'كود البطولة غير صحيح أو انتهت صلاحيتها'});
+      if(t.status!=='waiting') return json(res,409,{error:'البطولة بدأت بالفعل'});
+      if(!t.players.some(p=>p.userId===user.id) && t.players.length>=t.size) return json(res,409,{error:'البطولة اكتملت'});
+      if(!t.players.some(p=>p.userId===user.id)) t.players.push({userId:user.id,name:user.name});
+      t.lastActivityAt=Date.now(); return json(res,200,{tournament:tournamentPublic(t,user.id)});
+    }
+    const tournamentRoute=route.match(/^\/api\/tournaments\/([A-Z0-9]{6})(?:\/(start|state|answer|leave))?$/);
+    if(tournamentRoute){
+      if(!requireAuth(user,res)) return;
+      const t=tournaments.get(tournamentRoute[1]); if(!t) return json(res,404,{error:'البطولة غير موجودة أو انتهت صلاحيتها'});
+      const me=t.players.find(p=>p.userId===user.id); if(!me) return json(res,403,{error:'انضم للبطولة أولاً'});
+      t.lastActivityAt=Date.now(); const action=tournamentRoute[2]||'state';
+      if(action==='leave' && req.method==='POST'){
+        if(t.status!=='waiting') return json(res,409,{error:'لا يمكن مغادرة البطولة بعد بدايتها'});
+        t.players=t.players.filter(p=>p.userId!==user.id); if(!t.players.length)tournaments.delete(t.code); else if(t.hostId===user.id)t.hostId=t.players[0].userId;
+        return json(res,200,{ok:true});
+      }
+      if(action==='start' && req.method==='POST'){
+        if(t.hostId!==user.id)return json(res,403,{error:'منشئ البطولة فقط يمكنه البدء'});
+        if(t.status!=='waiting')return json(res,409,{error:'البطولة بدأت بالفعل'});
+        if(t.players.length!==t.size)return json(res,409,{error:`يجب اكتمال ${t.size} لاعبين قبل البداية`});
+        const bundled=await readQuestionBank(), merged=new Map();
+        for(const q of [...(Array.isArray(bundled)?bundled:[]),...(Array.isArray(questions)?questions:[])])if(q?.id)merged.set(String(q.id),q);
+        const valid=[...merged.values()].filter(isValidQuizQuestion);
+        if(valid.length<15)return json(res,503,{error:`بنك الأسئلة غير كافٍ (${valid.length} سؤال صالح)`});
+        t.questionPool=valid; const entrants=[...t.players].sort(()=>Math.random()-.5);
+        const makeMatch=(a,b)=>({players:[a.userId,b.userId],names:[a.name,b.name],scores:[0,0],correct:[0,0],answers:[[],[]],questions:[...valid].sort(()=>Math.random()-.5).slice(0,5),index:0,status:'playing',winnerId:null});
+        const first=[]; for(let i=0;i<entrants.length;i+=2)first.push(makeMatch(entrants[i],entrants[i+1]));
+        t.rounds=[first];t.roundIndex=0;t.status='playing';return json(res,200,{tournament:tournamentPublic(t,user.id)});
+      }
+      if(action==='answer' && req.method==='POST'){
+        if(t.status!=='playing')return json(res,409,{error:'البطولة ليست جارية'});
+        const round=t.rounds[t.roundIndex], match=round?.find(m=>m.players.includes(user.id));
+        if(!match)return json(res,409,{error:'لا توجد مباراة حالية لك'});
+        const slot=match.players.indexOf(user.id),q=match.questions[match.index];
+        const b=await body(req); if(!q||String(b.questionId||'')!==String(q.id))return json(res,409,{error:'السؤال غير صالح أو تم تجاوزه'});
+        if(match.answers[slot].some(a=>a.questionId===q.id))return json(res,409,{error:'تم تسجيل إجابتك بالفعل'});
+        const answer=Number(b.answerIndex);if(!Number.isInteger(answer)||answer<0||answer>3)return json(res,400,{error:'اختيار الإجابة غير صالح'});
+        const correct=answer===Number(q.answer);if(correct){match.correct[slot]++;match.scores[slot]+=Math.max(10,Number(q.points)||(q.difficulty==='صعب'?30:q.difficulty==='سهل'?10:20));}
+        match.answers[slot].push({questionId:q.id,correct});
+        if(match.answers.every(a=>a.length===match.index+1)){
+          match.index++;
+          if(match.index>=match.questions.length){match.status='finished';
+            // A deterministic tie-break: correct answers, then score; exact ties go to a fair random draw.
+            let win=match.scores[0]===match.scores[1]?(match.correct[0]===match.correct[1]?(Math.random()<.5?0:1):(match.correct[0]>match.correct[1]?0:1)):(match.scores[0]>match.scores[1]?0:1);
+            match.winnerId=match.players[win];
+          }
+          const allDone=round.every(m=>m.status==='finished');
+          if(allDone){const winners=round.map(m=>{const i=m.players.indexOf(m.winnerId);return {userId:m.winnerId,name:m.names[i]};});
+            if(winners.length===1){t.status='finished';t.champion=winners[0];t.finishedAt=Date.now();}
+            else {const next=[];for(let i=0;i<winners.length;i+=2)next.push({players:[winners[i].userId,winners[i+1].userId],names:[winners[i].name,winners[i+1].name],scores:[0,0],correct:[0,0],answers:[[],[]],questions:[...t.questionPool].sort(()=>Math.random()-.5).slice(0,5),index:0,status:'playing',winnerId:null});t.rounds.push(next);t.roundIndex++;}
+          }
+        }
+        return json(res,200,{correct,correctAnswerIndex:Number(q.answer),tournament:tournamentPublic(t,user.id)});
+      }
+      if(req.method==='GET'&&action==='state')return json(res,200,{tournament:tournamentPublic(t,user.id)});
+    }
+
     if (req.method === 'GET' && route === '/api/me') return user ? json(res, 200, { user: { id:user.id, email:user.email, name:user.name, role:user.role } }) : json(res, 200, { user: null });
     if (req.method === 'GET' && route === '/api/progress') { if (!requireAuth(user,res)) return; return json(res, 200, { progress: progress[user.id] || null }); }
     if (req.method === 'PUT' && route === '/api/progress') {
