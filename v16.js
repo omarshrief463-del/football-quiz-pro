@@ -13,6 +13,7 @@ css.textContent=`
 .v16-node:disabled{opacity:.4;cursor:default}
 .v16-node b{display:block;color:var(--gold)}
 .v16-life{display:flex;gap:8px;margin:10px 0}
+.v16-life.is-no-assist{display:none!important}
 .v16-life button{flex:1;min-height:44px;border-radius:12px}
 .v16-life button:disabled{opacity:.35}
 .v16-shots{text-align:center;font-size:26px;letter-spacing:6px}
@@ -62,10 +63,16 @@ menu.onclick=e=>{
     if(list.length)custom('review',list);else $('notice').textContent='مفيش أخطاء للمراجعة دلوقتي.';
   }
 };
+const isNoAssistRound=()=>/تحدي السرعة/.test($('roundLabel').textContent||'') || mode==='blitz';
 const lifeState=()=>{
-  const blocked=mode==='blitz'||mode==='pen'||secureMode;
+  // Use the visible round label as a second source of truth: some embedded/PWA builds
+  // can retain a stale mode binding while the speed round itself is already active.
+  const noAssist=isNoAssistRound();
+  const blocked=noAssist||mode==='pen'||secureMode;
+  life.classList.toggle('is-no-assist',noAssist);
   life.classList.toggle('hidden',blocked);
-  noAssistBadge.classList.toggle('hidden',mode!=='blitz');
+  if(noAssist){life.style.setProperty('display','none','important');}else{life.style.removeProperty('display');}
+  noAssistBadge.classList.toggle('hidden',!noAssist);
   life.querySelectorAll('button').forEach(b=>{
     const k=b.dataset.l;
     b.disabled=blocked||answered||used[k]||(k==='swap'&&mode==='daily');
@@ -79,7 +86,8 @@ showQuestion=function(){
   shots.textContent=mode==='pen'?[0,1,2,3,4].map(i=>kicks[i]||'⚪').join(''):'';
   lifeState();
 };
-life.onclick=e=>{
+life.addEventListener('click',e=>{
+  if(isNoAssistRound()){e.preventDefault();e.stopImmediatePropagation();lifeState();return;}
   const b=e.target.closest('button'); if(!b||b.disabled||answered||secureMode||mode==='blitz'||mode==='pen')return;
   const k=b.dataset.l, q=questions[index];
   if(k==='half')shuffle([...document.querySelectorAll('.answer')].filter(x=>+x.dataset.i!==q.k)).slice(0,2).forEach(x=>{x.disabled=true;x.style.visibility='hidden';});
@@ -90,7 +98,7 @@ life.onclick=e=>{
     used.swap=true;questions[index]=next;showQuestion();return;
   }
   used[k]=true;lifeState();
-};
+},true);
 const baseChoose=choose;
 choose=function(i){
   if(secureMode||answered)return baseChoose(i);

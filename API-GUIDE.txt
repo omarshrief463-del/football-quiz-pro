@@ -1,6 +1,6 @@
-Football Quiz Pro 16.2.1 — Speed Challenge Lifeline Lock Fix
+Football Quiz Pro 16.2.2 — Speed Challenge Lifeline Lock Fix
 
-CURRENT RELEASE NOTICE (v16.2.1)
+CURRENT RELEASE NOTICE (v16.2.2)
 All player features remain free. Existing API contracts are preserved.
 
 Football Quiz Pro 16.2.0 — Speed Challenge NEW

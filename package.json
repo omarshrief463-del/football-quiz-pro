@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "16.2.1",
+  "version": "16.2.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 16.2.1: speed challenge lifeline lock and UI cleanup",
+  "description": "Football Quiz Pro 16.2.2: enforce no-lifelines mode in speed challenge",
   "dependencies": {
     "pg": "^8.16.3"
   }

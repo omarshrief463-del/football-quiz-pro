@@ -1,4 +1,10 @@
-FOOTBALL QUIZ PRO — RELEASE 16.2.1
+Football Quiz Pro v16.2.2 — إصلاح قفل المساعدات في تحدي السرعة
+- NEW: إخفاء جميع أزرار المساعدات فعليًا في وضع تحدي السرعة.
+- NEW: منع تنفيذ أي إجراء مساعدة بالنقر حتى لو كانت الواجهة تحتفظ بحالة قديمة.
+- إصلاح توافق حالة الجولة مع واجهة التطبيق المثبتة PWA.
+- Service Worker cache: fqp-shell-v47.
+
+FOOTBALL QUIZ PRO — RELEASE 16.2.2
 
 NEW — FAIR SPEED CHALLENGE
 - NEW: Clear in-round indicator that speed challenge runs with all assists locked.
