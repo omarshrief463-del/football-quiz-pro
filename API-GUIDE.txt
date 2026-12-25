@@ -1,4 +1,4 @@
-CURRENT RELEASE NOTICE (v14.0.0)
+CURRENT RELEASE NOTICE (v14.2.0)
 All player features are free. GET /api/membership/plans returns the Free plan only; GET /api/membership/me reports Free; POST /api/membership/checkout and POST /api/paymob/webhook are disabled (HTTP 410).
 
 Version 10.0: visual refresh only; API contracts and gameplay endpoints remain unchanged.

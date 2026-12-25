@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "14.0.0",
+  "version": "14.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 14.0: free football quiz, friend rooms, verified rounds, career and admin tools",
+  "description": "Football Quiz Pro 14.2: automatic PWA update notifications and improved app shell refresh",
   "dependencies": {
     "pg": "^8.16.3"
   }

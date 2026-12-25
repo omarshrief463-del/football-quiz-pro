@@ -1,3 +1,13 @@
+FOOTBALL QUIZ PRO 14.2.0 — PWA AUTO-UPDATE
+===========================================
+- Set the project/package release version to 14.2.0.
+- Advanced the service-worker shell cache to fqp-shell-v38.
+- Added automatic update checks when the app opens, returns to the foreground, and periodically while open.
+- Added an in-app “تحديث جديد جاهز” notice with Update now / Later actions.
+- New service-worker versions wait for the user's confirmation before activation.
+- Preserved the AdSense publisher script and existing project files.
+- ZIP delivery contains one top-level Football-Quiz-Pro folder.
+
 FOOTBALL QUIZ PRO 14.0.0 – STABILITY & FREE MODE
 
 Release updates

@@ -1,10 +1,51 @@
-const CACHE='fqp-shell-v36';
+const CACHE='fqp-shell-v38';
 const FILES=['./index.html','./manifest.webmanifest','./logo.svg','./ads-config.js','./ads.js'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
- const u=new URL(e.request.url);
- if(u.origin!==self.location.origin||e.request.method!=='GET'||u.pathname.startsWith('/api/')||u.pathname.endsWith('/admin.html'))return;
- if(e.request.mode==='navigate'||u.pathname.endsWith('/index.html')){e.respondWith(fetch(e.request).then(res=>{if(res.ok)caches.open(CACHE).then(c=>c.put('./index.html',res.clone()));return res;}).catch(()=>caches.match('./index.html')));return;}
- if(['.svg','.webmanifest'].some(ext=>u.pathname.endsWith(ext))){e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request)));}
+
+self.addEventListener('install', event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    await cache.addAll(FILES);
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    // Activate immediately only on a fresh installation. Updates wait for the user's choice.
+    if(clients.length===0) await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('message', event=>{
+  if(event.data && event.data.type==='SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('activate', event=>{
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(key=>key.startsWith('fqp-shell-') && key!==CACHE).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event=>{
+  const request=event.request;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin || request.method!=='GET' || url.pathname.startsWith('/api/') || url.pathname.endsWith('/admin.html')) return;
+
+  if(request.mode==='navigate' || url.pathname.endsWith('/index.html')){
+    event.respondWith((async()=>{
+      try{
+        const response=await fetch(request);
+        if(response.ok){const cache=await caches.open(CACHE); await cache.put('./index.html',response.clone());}
+        return response;
+      }catch(error){
+        return (await caches.match('./index.html')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if(['.svg','.webmanifest'].some(ext=>url.pathname.endsWith(ext))){
+    event.respondWith((async()=>{
+      const cached=await caches.match(request);
+      if(cached)return cached;
+      return fetch(request);
+    })());
+  }
 });
