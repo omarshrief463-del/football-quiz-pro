@@ -1,6 +1,8 @@
-Football Quiz Pro v16.0.1 - GitHub upload
+Football Quiz Pro v16.0.2 - GitHub upload
 
 Upload the CONTENTS of this folder to the ROOT of your GitHub repository.
 Do not upload .env files or real API keys. Keep PAYMOB credentials in your host environment variables.
 After upload, ensure package.json is visible at the repository root and at least one commit exists on the default branch.
 Then import that repository in Bonto.
+
+SEO files: sitemap.xml and robots.txt are included at the repository root. After deployment, test /sitemap.xml and /robots.txt, then submit sitemap.xml in Google Search Console.

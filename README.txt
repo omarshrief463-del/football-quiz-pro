@@ -1,4 +1,4 @@
-FOOTBALL QUIZ PRO 16.0.1 — REVIEWED HOTFIX
+FOOTBALL QUIZ PRO 16.0.2 — REVIEWED HOTFIX
 =================================================
 NEW FEATURES
 - NEW: Tournament map for the 20 stages, showing unlocked stages and earned stars.
@@ -9,7 +9,7 @@ NEW FEATURES
 - NEW: NEW labels on the v16 gameplay modes.
 FIXES
 - Fixed progress reset so old mistake-review entries and stage stars are cleared too.
-- Updated package description and GitHub upload instructions to v16.0.1.
+- Updated package description and GitHub upload instructions to v16.0.2.
 - Added app icons to the service-worker precache for better offline availability.
 - Advanced the PWA shell cache to fqp-shell-v42.
 - Preserved the 500-question bank, 20 stages, accounts, friend rooms, verified rounds, admin tools, AdSense setup and update prompt.

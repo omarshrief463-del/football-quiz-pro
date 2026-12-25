@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://football-quiz-pro.bonto.page/sitemap.xml
