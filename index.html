@@ -294,6 +294,14 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 .commercial-panel .payment-note{font-size:12px}
 .fqp-membership-status{margin:10px 0 16px;padding:11px 13px;border:1px solid #3d6781;border-radius:13px;background:#14263d;color:#dcecff;font-size:13px;line-height:1.8}
 .fqp-membership-status strong{color:#6cebd7}
+.fqp-history{margin:12px 0;padding:13px;border:1px solid #344b74;border-radius:15px;background:#101d34}
+.fqp-history-list{display:grid;gap:8px;margin-top:10px}
+.fqp-history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #2e4264;border-radius:11px;background:#172641;font-size:12px}
+.fqp-history-item strong{display:block;color:#e7f2ff;font-size:13px;margin-bottom:3px}
+.fqp-history-meta{color:#aebdd7;line-height:1.7}
+.fqp-history-status{white-space:nowrap;border-radius:99px;padding:4px 8px;background:#263b59;color:#cfe2ff;font-size:10px}
+.fqp-history-status.paid{background:#123d3a;color:#78efcf}.fqp-history-status.pending{background:#493b20;color:#ffe0a0}.fqp-history-status.failed{background:#482b35;color:#ffb9c4}
+.fqp-history-empty{color:#aebdd7;font-size:12px;padding:10px 0}
 @media(max-width:520px){.commercial-panel .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.commercial-panel .plan{padding:10px}.commercial-panel .plan-tag{font-size:9px;padding:3px 8px}.commercial-panel .plan p{font-size:11px}.commercial-panel .membership-period{gap:5px}.commercial-panel .membership-period .btn{font-size:10px;padding:7px 3px;min-height:38px}.commercial-panel .admin-note{padding:10px;font-size:12px}}
 @media(max-width:350px){.commercial-panel .admin-grid{grid-template-columns:1fr}.commercial-panel .membership-period .btn{font-size:11px}}
 </style>
@@ -1030,10 +1038,10 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
  function membershipStatusMarkup(data){const m=data.membership||{plan:'free',status:'free'};const labels={free:'مجاني',starter:'Starter',pro:'Pro',elite:'Elite',family:'Family'};const pending=(data.purchases||[]).find(x=>x.status==='pending');if(m.status==='active')return `<div id="fqpMembershipStatus" class="fqp-membership-status"><strong>✓ عضويتك مفعّلة: ${esc(labels[m.plan]||m.plan)}</strong><br>تنتهي في: ${esc(m.expiresAt?new Date(m.expiresAt).toLocaleDateString('ar-EG'):'—')}<br>رصيد المساعدات: ${Number(data.wallet?.hints)||0} · العملات: ${Number(data.wallet?.coins)||0}</div>`;if(pending)return `<div id="fqpMembershipStatus" class="fqp-membership-status">⏳ طلب شراء ${esc(pending.name||pending.itemId)} قيد تأكيد Paymob. لا تعاود الدفع الآن.</div>`;return `<div id="fqpMembershipStatus" class="fqp-membership-status">حالة عضويتك الحالية: <strong>مجاني</strong>.<br>رصيد المساعدات: ${Number(data.wallet?.hints)||0} · العملات: ${Number(data.wallet?.coins)||0}.<br>لو دفعت للتو، اضغط «تحديث حالة الدفع» بعد لحظات.</div>`;}
  const buyButton=(id,label,duration='monthly',enabled=true)=>`<button class="btn ${enabled?'primary':'secondary'}" data-fqp-buy="${esc(id)}" data-duration="${duration}" ${enabled?'':'disabled'}>${esc(label)}</button>`;
  function storeMarkup(d,mode){
-  const header=`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع 18.1.1</span><h3>⭐ متجر Football Quiz Pro</h3><p class="muted">الدفع بالجنيه المصري عبر Paymob — وضع الاختبار فقط. لن يتم تفعيل أي شراء إلا بعد تأكيد Paymob من الخادم.</p></div><label for="fqpPayPhone">رقم الموبايل المصري لإتمام الدفع</label><input id="fqpPayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="16" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:10px;border:1px solid #52617c;background:#101a30;color:white" />`;
+  const header=`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع 18.2.0</span><h3>⭐ متجر Football Quiz Pro</h3><p class="muted">الدفع بالجنيه المصري عبر Paymob — وضع الاختبار فقط. لن يتم تفعيل أي شراء إلا بعد تأكيد Paymob من الخادم.</p></div><label for="fqpPayPhone">رقم الموبايل المصري لإتمام الدفع</label><input id="fqpPayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="16" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:10px;border:1px solid #52617c;background:#101a30;color:white" />`;
   const plans=`<h3>⭐ العضويات</h3><div class="admin-grid">${d.plans.filter(x=>x.id!=='free').map(x=>`<article class="plan"><span class="plan-tag">${esc(x.name)}</span><b>${money(x.monthly)}<small>/ شهرياً</small></b><p>${money(x.annual)} سنوياً</p><ul>${x.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><div class="membership-period">${buyButton(x.id,'اشتراك شهري','monthly',d.billingEnabled)}${buyButton(x.id,'اشتراك سنوي','annual',d.billingEnabled)}</div></article>`).join('')}</div>`;
   const products=`<h3>🛒 باقات المساعدات والعملات</h3><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p>${buyButton(x.id,'شراء الآن','monthly',d.billingEnabled)}</article>`).join('')}</div>`;
-  const note=`<div class="payment-note"><b>${d.billingEnabled?'🧪 Paymob — وضع الاختبار':'⚠️ الدفع غير مفعّل'}</b><p>${esc(d.notice)} لا تدخل بيانات بطاقة حقيقية أثناء الاختبار. باقة Family لا تتضمن حالياً إدارة مقاعد منفصلة لأفراد العائلة.</p></div><p id="fqpCheckoutStatus" class="muted" role="status"></p><button type="button" class="btn secondary" id="fqpRefreshMembership">تحديث حالة الدفع</button>`;
+  const note=`<div class="payment-note"><b>${d.billingEnabled?'🧪 Paymob — وضع الاختبار':'⚠️ الدفع غير مفعّل'}</b><p>${esc(d.notice)} لا تدخل بيانات بطاقة حقيقية أثناء الاختبار. باقة Family لا تتضمن حالياً إدارة مقاعد منفصلة لأفراد العائلة.</p></div><p id="fqpCheckoutStatus" class="muted" role="status"></p><button type="button" class="btn secondary" id="fqpRefreshMembership">تحديث حالة الدفع</button><button type="button" class="btn secondary" id="fqpPurchaseHistory" style="margin-inline-start:8px">📜 سجل المشتريات</button><div id="fqpPurchaseHistoryPanel" class="fqp-history hidden" aria-live="polite"></div>`;
   return header+`<div id="fqpMembershipStatus" class="fqp-membership-status">جارٍ تحميل حالة عضويتك…</div>`+(mode==='plans'?plans+products:products)+note;
  }
  async function openStore(mode){try{const d=await loadCatalog();showStore(storeMarkup(d,mode));try{const m=await loadMyMembership();const el=document.getElementById('fqpMembershipStatus');if(el)el.outerHTML=membershipStatusMarkup(m);}catch(e){const el=document.getElementById('fqpMembershipStatus');if(el)el.textContent=e.message;}}catch(e){showStore(`<h3>تعذر فتح المتجر</h3><p>${esc(e.message)}</p>`);}}
@@ -1044,6 +1052,19 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
   if(shop){ev.preventDefault();ev.stopImmediatePropagation();await openStore('shop');return;}
   const refresh=ev.target?.closest?.('#fqpRefreshMembership');
   if(refresh){ev.preventDefault();refresh.disabled=true;try{const m=await loadMyMembership();const el=document.getElementById('fqpMembershipStatus');if(el)el.outerHTML=membershipStatusMarkup(m);}catch(e){const el=document.getElementById('fqpMembershipStatus');if(el)el.textContent=e.message;}finally{refresh.disabled=false;}return;}
+  const historyButton=ev.target?.closest?.('#fqpPurchaseHistory');
+  if(historyButton){
+   ev.preventDefault();const box=document.getElementById('fqpPurchaseHistoryPanel');if(!box)return;
+   if(!box.classList.contains('hidden')){box.classList.add('hidden');return;}
+   box.classList.remove('hidden');box.innerHTML='<b>📜 سجل المشتريات</b><p class="fqp-history-empty">جارٍ تحميل العمليات…</p>';historyButton.disabled=true;
+   try{
+    const data=await loadMyMembership(),items=Array.isArray(data.purchases)?data.purchases:[];
+    const statusLabel={paid:'تم التأكيد',pending:'قيد التأكيد',failed:'غير مكتملة',cancelled:'ملغاة'};
+    const rows=items.slice(0,10).map(item=>{const st=String(item.status||'pending').toLowerCase();const date=item.paidAt||item.createdAt;const dateText=date&&!Number.isNaN(Date.parse(date))?new Date(date).toLocaleString('ar-EG'):'—';const amount=money(item.amount);const quantity=Number(item.quantity)>0?` · الكمية ${Number(item.quantity)}`:'';return `<div class="fqp-history-item"><div><strong>${esc(item.name||item.itemId||'عملية شراء')}</strong><div class="fqp-history-meta">${amount}${quantity}<br>${esc(dateText)}</div></div><span class="fqp-history-status ${st==='paid'?'paid':st==='pending'?'pending':'failed'}">${esc(statusLabel[st]||'غير معروف')}</span></div>`;}).join('');
+    box.innerHTML='<b>📜 سجل المشتريات — آخر 10 عمليات</b>'+(rows?`<div class="fqp-history-list">${rows}</div>`:'<p class="fqp-history-empty">لا توجد مشتريات مسجلة على هذا الحساب حتى الآن.</p>')+`<p class="fqp-history-meta" style="margin-top:10px">الرصيد الحالي: ${Number(data.wallet?.hints)||0} مساعدة · ${Number(data.wallet?.coins)||0} عملة</p>`;
+   }catch(error){box.innerHTML=`<b>📜 سجل المشتريات</b><p class="fqp-history-empty">${esc(error.message||'تعذر تحميل السجل')}</p>`;}
+   finally{historyButton.disabled=false;}return;
+  }
   const buy=ev.target?.closest?.('[data-fqp-buy]');
   if(!buy)return;
   ev.preventDefault();
