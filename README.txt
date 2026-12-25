@@ -412,3 +412,14 @@ PostgreSQL and live hosting must be tested in the target hosting account before 
 - Normalizes legacy/corrupt persisted JSON/JSONB collections before economy routes run.
 - Hardens daily metrics against malformed secure-results records.
 - Preserves wallet account repair and defensive UI fallbacks from 13.3.1.
+
+Football Quiz Pro 18.3.0 — Google OAuth setup
+1. In Google Auth Platform, create a Web application OAuth client.
+2. Authorized JavaScript origin: https://football-quiz-pro.bonto.page
+3. Authorized redirect URI: https://football-quiz-pro.bonto.page/api/auth/google/callback
+4. In the hosting provider's server environment, set APP_URL=https://football-quiz-pro.bonto.page, GOOGLE_REDIRECT_URI to the exact redirect URI above, and add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from the Google OAuth client.
+5. Keep GOOGLE_CLIENT_SECRET server-side only. Never place it in index.html, a public repository, screenshots, or chat.
+6. For an External app still in Testing, add test Google accounts in Google Auth Platform > Audience > Test users. Before opening sign-in to everyone, complete the Google publishing/verification steps required for the scopes and app.
+7. Restart/redeploy the server after setting environment variables. The Google button returns a clear setup error until all four variables are configured.
+
+Google OAuth uses authorization-code flow with PKCE and a one-time state value. Google verified email is required. When a verified Google email matches an existing Football Quiz Pro account, the Google identity is linked to that account so existing progress and purchases remain associated with the same user ID. No existing password is overwritten.

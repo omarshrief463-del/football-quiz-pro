@@ -27,6 +27,7 @@ const MAX_BODY = 64 * 1024;
 const sessions = new Map();
 const attempts = new Map();
 const pendingRegistrations = new Set();
+const googleOAuthStates = new Map();
 // Server-authoritative quiz attempts. In-memory for this MVP; active rounds reset on restart.
 const secureRounds = new Map();
 // Friend rooms are server-authoritative and intentionally single-process for this MVP.
@@ -170,6 +171,15 @@ function cookie(res, token) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 function clearCookie(res) { res.setHeader('Set-Cookie', 'fqp_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' + (SECURE_COOKIE ? '; Secure' : '')); }
+function googleRedirectUri() {
+  const configured = process.env.GOOGLE_REDIRECT_URI;
+  if (configured) return configured;
+  const base = (process.env.APP_URL || '').replace(/\/$/, '');
+  return base ? `${base}/api/auth/google/callback` : '';
+}
+function safeAppUrl() {
+  try { const u = new URL(process.env.APP_URL || ''); return u.protocol === 'https:' ? u.origin : ''; } catch { return ''; }
+}
 function sessionUser(req) {
   const token = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('fqp_session='))?.slice(12);
   const item = token && sessions.get(token);
@@ -213,6 +223,7 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now();
     for (const [key, value] of sessions) if (value.expires < now) sessions.delete(key);
     for (const [key, value] of attempts) if (value.until < now) attempts.delete(key);
+    for (const [key, value] of googleOAuthStates) if (value.expires < now) googleOAuthStates.delete(key);
     for (const [key, value] of secureRounds) if (now - (value.lastActivityAt || value.startedAt) > 15 * 60 * 1000) secureRounds.delete(key);
     for (const [key, value] of friendRooms) if (now - value.lastActivityAt > 60 * 60 * 1000 || (value.status === 'finished' && now - value.finishedAt > 10 * 60 * 1000)) friendRooms.delete(key);
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -223,6 +234,54 @@ const server = http.createServer(async (req, res) => {
       const origin = req.headers.origin;
       if (origin) { try { if (new URL(origin).host !== req.headers.host) return json(res, 403, { error: 'مصدر الطلب غير مسموح' }); } catch { return json(res, 403, { error: 'مصدر الطلب غير صالح' }); } }
       if (!origin && req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'تم رفض طلب عابر للمواقع' });
+    }
+    if (req.method === 'GET' && route === '/api/auth/google') {
+      const clientId = process.env.GOOGLE_CLIENT_ID, redirectUri = googleRedirectUri();
+      if (!clientId || !process.env.GOOGLE_CLIENT_SECRET || !redirectUri || !safeAppUrl()) return json(res, 503, { error: 'تسجيل Google غير مُعد بعد. أضف GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET وGOOGLE_REDIRECT_URI وAPP_URL إلى إعدادات الخادم.' });
+      const state = crypto.randomBytes(32).toString('hex');
+      const verifier = crypto.randomBytes(48).toString('base64url');
+      const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+      googleOAuthStates.set(state, { verifier, expires: Date.now() + 10 * 60 * 1000 });
+      const auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      auth.search = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: 'openid email profile', state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' }).toString();
+      res.writeHead(302, { Location: auth.toString(), 'Cache-Control': 'no-store' }); return res.end();
+    }
+    if (req.method === 'GET' && route === '/api/auth/google/callback') {
+      const app = safeAppUrl();
+      const fail = (reason) => { const target = new URL('/', app || 'https://example.invalid'); target.searchParams.set('google_auth', 'error'); target.searchParams.set('reason', reason); res.writeHead(302, { Location: target.toString(), 'Cache-Control': 'no-store' }); res.end(); };
+      if (!app) return json(res, 503, { error: 'APP_URL غير مضبوط على عنوان HTTPS الصحيح.' });
+      if (url.searchParams.has('error')) return fail('تم إلغاء تسجيل الدخول بجوجل.');
+      const state = url.searchParams.get('state'), code = url.searchParams.get('code'), pending = state && googleOAuthStates.get(state);
+      if (!pending || pending.expires < Date.now() || !code) return fail('انتهت جلسة تسجيل الدخول. حاول مرة أخرى.');
+      googleOAuthStates.delete(state);
+      const redirectUri = googleRedirectUri();
+      try {
+        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri, grant_type: 'authorization_code', code_verifier: pending.verifier }), signal: AbortSignal.timeout(12000) });
+        const tokenData = await tokenResponse.json();
+        if (!tokenResponse.ok || !tokenData.access_token) throw new Error('تعذر تأكيد بيانات Google.');
+        const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${tokenData.access_token}` }, signal: AbortSignal.timeout(12000) });
+        const profile = await profileResponse.json();
+        if (!profileResponse.ok || !profile.sub || !validEmail(emailNorm(profile.email)) || profile.email_verified !== true) throw new Error('تعذر التحقق من البريد الإلكتروني في Google.');
+        const email = emailNorm(profile.email), googleId = String(profile.sub);
+        let account = users.find(u => u.providers?.google?.sub === googleId);
+        if (!account) {
+          account = users.find(u => u.email === email);
+          if (account) {
+            account.providers ||= {};
+            if (account.providers.google && account.providers.google.sub !== googleId) throw new Error('هذا البريد مرتبط مسبقاً بحساب Google مختلف.');
+            account.providers.google = { sub: googleId, linkedAt: new Date().toISOString() };
+          } else {
+            account = { id: crypto.randomUUID(), email, name: clean(profile.name || email.split('@')[0], 40) || 'لاعب', role: 'user', providers: { google: { sub: googleId, linkedAt: new Date().toISOString() } }, createdAt: new Date().toISOString() };
+            users.push(account);
+          }
+          await writeJson('users.json', users);
+        }
+        const sessionToken = crypto.randomBytes(32).toString('hex');
+        sessions.set(sessionToken, { userId: account.id, expires: Date.now() + SESSION_TTL });
+        cookie(res, sessionToken);
+        const target = new URL('/', app); target.searchParams.set('google_auth', 'success');
+        res.writeHead(302, { Location: target.toString(), 'Cache-Control': 'no-store' }); return res.end();
+      } catch (error) { console.error('Google OAuth callback failed:', error.message); return fail(error.message || 'فشل تسجيل الدخول بجوجل.'); }
     }
     if (req.method === 'GET' && route === '/api/health') {
       let database = pool ? 'connected' : 'local-json';
