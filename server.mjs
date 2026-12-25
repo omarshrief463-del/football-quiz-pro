@@ -257,6 +257,15 @@ const server = http.createServer(async (req, res) => {
       const a=economyAccount(user.id); if(a.coins<30) return json(res,409,{error:'رصيد العملات غير كافٍ'});
       a.coins-=30; a.hints+=3; await saveEconomy(); return json(res,200,{ok:true,purchased:3,wallet:{coins:a.coins,hints:a.hints,streak:a.streak}});
     }
+    if (req.method === 'POST' && route === '/api/economy/use-hint') {
+      if (!requireAuth(user,res)) return;
+      if (!rateLimit(req,'economy-use-hint',60,60*60*1000)) return json(res,429,{error:'استخدمت مساعدات كثيرة خلال وقت قصير'});
+      const a=economyAccount(user.id);
+      if (a.hints < 1) return json(res,409,{error:'لا توجد مساعدات متاحة في محفظتك'});
+      a.hints -= 1;
+      await saveEconomy();
+      return json(res,200,{ok:true,wallet:{coins:a.coins,hints:a.hints,streak:a.streak}});
+    }
     if (req.method === 'GET' && route === '/api/leaderboard') {
       const rows = users.filter(u => u.role !== 'admin' && progress[u.id]?.data?.leaderboardOptIn === true).map(u => {
         const rounds = secureResults.filter(r => r.userId === u.id);
