@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "21.0.3",
+  "version": "21.0.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 21.0.3: Mobile-first visual redesign",
+  "description": "Football Quiz Pro 21.0.4: Compact account progress dashboard",
   "dependencies": {
     "pg": "^8.16.3"
   }

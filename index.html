@@ -396,6 +396,77 @@ button:focus-visible,.cat:focus-visible{outline:2px solid #5de2d6!important;outl
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
 
+
+<style id="fqp-v21-04-account-dashboard">
+/* Compact account progress dashboard: keep every existing control and data binding. */
+.fqp-v15-hub{
+  margin:10px 0 18px!important;
+  padding:14px!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#17263f,#101a2d)!important;
+  border:1px solid #304665!important;
+  box-shadow:0 8px 22px #0003!important;
+}
+.fqp-v15-head{margin-bottom:10px!important;align-items:center!important}
+.fqp-v15-head h2{font-size:17px!important}
+.fqp-v15-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.fqp-v15-metric{
+  padding:10px 11px!important;
+  border-radius:13px!important;
+  background:#0b1527!important;
+  border-color:#ffffff12!important;
+}
+.fqp-v15-metric:last-child{grid-column:auto!important}
+.fqp-v15-metric strong{font-size:21px!important;line-height:1.15}
+.fqp-v15-metric small{font-size:10px!important;line-height:1.45}
+.fqp-v15-track{height:6px!important;margin-top:7px!important}
+.fqp-v15-challenge{
+  margin-top:9px!important;
+  padding:11px 12px!important;
+  border-radius:13px!important;
+  background:#ffffff07!important;
+  border-color:#ffffff12!important;
+  align-items:center!important;
+  flex-direction:row!important;
+  gap:10px!important;
+}
+.fqp-v15-challenge b{font-size:14px!important}
+.fqp-v15-challenge p{font-size:11px!important;line-height:1.55!important}
+#fqpGoalPlay{flex:0 0 auto!important;min-width:104px!important;padding:9px 12px!important;font-size:12px!important;white-space:nowrap}
+#fqpBlitzRecord{
+  margin:7px 2px 0!important;
+  padding:7px 9px!important;
+  border-radius:9px!important;
+  background:#ffffff06!important;
+  font-size:10px!important;
+  text-align:right!important;
+}
+#weeklyCupCard{display:block!important}
+#weeklyCupCard>div{width:100%!important}
+#weeklyCupCard p{margin:3px 0 0!important}
+#weeklyCupCard .fqp-v15-track{margin-top:7px!important}
+#weeklyCupProgress{font-size:10px!important;margin-top:4px!important}
+.fqp-v15-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:10px!important}
+.fqp-v15-actions .btn{min-width:0!important;width:100%!important;margin:0!important;padding:10px 8px!important;min-height:43px!important;border-radius:11px!important;font-size:12px!important}
+.fqp-v15-actions #fqpProgressReward{grid-column:1/-1}
+#account,#profile,#accountPage,.account-page{scroll-margin-bottom:100px}
+body{scroll-padding-bottom:100px}
+@media(max-width:520px){
+ .fqp-v15-hub{padding:12px!important;margin:8px 0 14px!important;border-radius:16px!important}
+ .fqp-v15-head h2{font-size:16px!important}
+ .fqp-v15-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .fqp-v15-metric{padding:9px!important}
+ .fqp-v15-metric strong{font-size:20px!important}
+ .fqp-v15-challenge{padding:10px!important}
+ #fqpGoalPlay{min-width:94px!important;padding:8px 9px!important;font-size:11px!important}
+ .fqp-v15-actions .btn{font-size:11px!important}
+}
+@media(max-width:360px){
+ .fqp-v15-challenge{align-items:stretch!important;flex-direction:column!important}
+ #fqpGoalPlay{width:100%!important}
+}
+</style>
+
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><img class="brand-mark" src="logo.svg?v=21.0.3" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
@@ -466,7 +537,7 @@ button:focus-visible,.cat:focus-visible{outline:2px solid #5de2d6!important;outl
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v21.0.3 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v21.0.4 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -868,7 +939,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='21.0.3';
+    const APP_UI_VERSION='21.0.4';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -890,7 +961,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.3',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.4',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -925,7 +996,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.3',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.4',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1111,6 +1182,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
+   {version:'21.0.4',date:'تنظيم حسابي',tag:'FIX',title:'لوحة تقدم مختصرة وأسهل على الهاتف',items:['تصغير بطاقات المستوى والدقة وسلسلة الدخول لتقليل طول الصفحة.','ترتيب هدفك القادم وكأس الأسبوع في بطاقات أقصر ومتناسقة.','تنظيم أزرار الإنجازات والتحديثات ومكافأة الدخول في شبكة واضحة.','الحفاظ على بيانات التقدم وجميع الأزرار والوظائف الحالية.']},
    {version:'21.0.3',date:'إعادة تصميم الواجهة',tag:'NEW',title:'واجهة رئيسية أنظف وتجربة موبايل أفضل',items:['إعادة تصميم بطاقة البداية والأزرار بشكل أبسط وأقل ازدحاماً.','تحديث بطاقات التصنيفات لتكون أوضح وأكثر اتزاناً على الهاتف.','توحيد شكل الشريط العلوي والتنقل السفلي وتقليل الزوايا والظلال الثقيلة.','تحديث تحميل الشعار لمنع ظهور النسخة القديمة من الذاكرة المؤقتة.']},
    {version:'21.0.2',date:'تحديث الواجهة',tag:'NEW',title:'هوية بصرية جديدة وقائمة لاعب أكثر تنظيمًا',items:['تصميم شعار جديد أصلي بصيغة SVG وأيقونات تطبيق متناسقة.','إعادة ترتيب قائمة اللاعب إلى مجموعات أوضح مع بحث سريع عن الاختصارات.','تحسين المسافات والحدود وحالات التركيز لتسهيل الاستخدام على الهاتف.','الحفاظ على الحسابات والتقدم وغرف الأصدقاء والدفع والإعلانات دون تغيير إعداداتها.']},
    {version:'21.0.1',date:'تحديث توحيد',tag:'FIX',title:'توحيد الإصدار والتحقق من بنك الأسئلة',items:['توحيد رقم الإصدار الظاهر في واجهة التطبيق مع الخادم وبيانات الحزمة.','إظهار رقم الإصدار 21.0.1 في تذييل الموقع وسجل التحديثات.','الحفاظ على بنك المراحل المحلي: 500 سؤال موزعة على 20 مرحلة.','الحفاظ على بنك الخادم: 550 سؤالاً لغرف الأصدقاء والجولات التي تستخدم بيانات الخادم.']},

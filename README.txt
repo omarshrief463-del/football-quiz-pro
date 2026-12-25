@@ -1,3 +1,9 @@
+Football Quiz Pro 21.0.4 — COMPACT ACCOUNT DASHBOARD
+
+UI: Reduced the height and padding of player level, accuracy, streak, next-goal, weekly-cup, and action cards.
+UI: Reorganized the account progress actions into a compact two-column mobile layout.
+SAFE: Existing DOM IDs, event handlers, account data, progress calculations, and all application flows retained.
+
 Football Quiz Pro 21.0.3 — MOBILE VISUAL REDESIGN
 
 UI: Reworked the home hero into a compact, clearer layout with a high-contrast primary action.
