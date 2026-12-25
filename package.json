@@ -1,0 +1,18 @@
+{
+  "name": "football-quiz-pro",
+  "version": "13.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node validate.js",
+    "admin:create": "node setup-admin.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "description": "Football Quiz Pro Mega Evolution: verified career progression, achievements, weekly tournaments, friend rooms and server economy",
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}

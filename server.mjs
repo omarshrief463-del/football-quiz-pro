@@ -1,0 +1,447 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+const { Pool } = pg;
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const APP_VERSION = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8')).version;
+try { const envText = await fs.readFile(path.join(ROOT, '.env'), 'utf8'); for (const line of envText.split(/\r?\n/)) { const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/); if (m && !m[1].startsWith('#') && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['\"])(.*)\1$/, '$2'); } } catch (e) { if (e.code !== 'ENOENT') throw e; }
+const DATA = path.join(ROOT, 'data');
+if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
+  console.error('Startup blocked: DATABASE_URL is required in production.');
+  process.exit(1);
+}
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: true } : undefined, max: Number(process.env.PG_POOL_MAX || 5), connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000 }) : null;
+const PORT = Number(process.env.PORT || 8787);
+const HOST = process.env.HOST || '0.0.0.0';
+const SECURE_COOKIE = process.env.NODE_ENV === 'production';
+const SESSION_TTL = 1000 * 60 * 60 * 24 * 7;
+const MAX_BODY = 64 * 1024;
+const sessions = new Map();
+const attempts = new Map();
+const pendingRegistrations = new Set();
+// Server-authoritative quiz attempts. In-memory for this MVP; active rounds reset on restart.
+const secureRounds = new Map();
+// Friend rooms are server-authoritative and intentionally single-process for this MVP.
+const friendRooms = new Map();
+
+await fs.mkdir(DATA, { recursive: true });
+async function readJson(name, fallback) {
+  try { return JSON.parse(await fs.readFile(path.join(DATA, name), 'utf8')); }
+  catch (e) { if (e.code === 'ENOENT') return fallback; throw e; }
+}
+const writeQueues = new Map();
+let dbState = null;
+if (pool) {
+  await pool.query(`CREATE TABLE IF NOT EXISTS fqp_state (id SMALLINT PRIMARY KEY CHECK (id = 1), payload JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  const result = await pool.query('SELECT payload FROM fqp_state WHERE id=1');
+  dbState = result.rows[0]?.payload || null;
+  if (!dbState) {
+    dbState = { users: await readJson('users.json', []), questions: await readJson('questions.json', []), progress: await readJson('progress.json', {}), secureResults: await readJson('secure-results.json', []), economy: await readJson('economy.json', {}) };
+    await pool.query('INSERT INTO fqp_state(id,payload) VALUES(1,$1::jsonb) ON CONFLICT(id) DO NOTHING',[JSON.stringify(dbState)]);
+  }
+  console.log('PostgreSQL storage enabled.');
+} else console.warn('DATABASE_URL is not set: using local JSON storage (development only).');
+async function persistState() {
+  if (!pool) return;
+  // One serialized write lane prevents simultaneous API requests from persisting stale snapshots.
+  dbState = { users, questions, progress, secureResults, economy };
+  await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]);
+}
+async function writeJson(name, value) {
+  const queueKey = pool ? '__postgres_state__' : name;
+  const previous = writeQueues.get(queueKey) || Promise.resolve();
+  const next = previous.catch(() => {}).then(async () => {
+    if (pool) { await persistState(); return; }
+    const target = path.join(DATA, name), tmp = `${target}.${process.pid}.${crypto.randomUUID()}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(value, null, 2), { mode: 0o600 });
+    await fs.rename(tmp, target);
+  });
+  writeQueues.set(queueKey, next);
+  try { await next; } finally { if (writeQueues.get(queueKey) === next) writeQueues.delete(queueKey); }
+}
+const users = dbState?.users || await readJson('users.json', []);
+const questions = dbState?.questions?.length ? dbState.questions : await readJson('questions.json', []);
+const progress = dbState?.progress || await readJson('progress.json', {});
+const secureResults = dbState?.secureResults || await readJson('secure-results.json', []);
+const economy = dbState?.economy || await readJson('economy.json', {});
+const paymentStore = await readJson('payments.json', {orders:{}, events:[]});
+const PAYMOB_BASE=(process.env.PAYMOB_BASE_URL||'https://accept.paymob.com').replace(/\/$/,'');
+const PAID_PLANS={starter:{monthly:39,annual:399,rank:1},pro:{monthly:79,annual:799,rank:2},elite:{monthly:149,annual:1499,rank:3},family:{monthly:229,annual:2299,rank:4}};
+async function savePaymentStore(){const f=path.join(DATA,'payments.json'),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(paymentStore,null,2),{mode:0o600});await fs.rename(tmp,f);}
+function validPaymobHmac(obj,received){
+ const vals=[obj.amount_cents,obj.created_at,obj.currency,obj.error_occured,obj.has_parent_transaction,obj.id,obj.integration_id,obj.is_3d_secure,obj.is_auth,obj.is_capture,obj.is_refunded,obj.is_standalone_payment,obj.is_voided,obj.order?.id,obj.owner,obj.pending,obj.source_data?.pan,obj.source_data?.sub_type,obj.source_data?.type,obj.success];
+ if(!process.env.PAYMOB_HMAC_SECRET||!received||vals.some(v=>v===undefined))return false;
+ const expected=crypto.createHmac('sha512',process.env.PAYMOB_HMAC_SECRET).update(vals.map(String).join('')).digest('hex');
+ const a=Buffer.from(expected,'hex'),b=Buffer.from(String(received),'hex');return a.length===b.length&&crypto.timingSafeEqual(a,b);
+}
+let economyQueue = Promise.resolve();
+const utcDay = () => new Date().toISOString().slice(0,10);
+function economyAccount(userId) { return economy[userId] || (economy[userId] = { coins: 0, hints: 0, streak: 0, lastVisit: '', dailyClaim: '', missionClaims: {} }); }
+async function saveEconomy() {
+  const previous = economyQueue;
+  let release; economyQueue = new Promise(resolve => { release = resolve; });
+  await previous;
+  try {
+    if (pool) { dbState = { users, questions, progress, secureResults, economy }; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]); }
+    else { const target=path.join(DATA,'economy.json'), tmp=`${target}.${process.pid}.${crypto.randomUUID()}.tmp`; await fs.writeFile(tmp,JSON.stringify(economy,null,2),{mode:0o600}); await fs.rename(tmp,target); }
+  } finally { release(); }
+}
+function dailyMetrics(userId, day=utcDay()) { const rows=secureResults.filter(r=>r.userId===userId && String(r.finishedAt||'').slice(0,10)===day); return { rounds:rows.length, correct:rows.reduce((n,r)=>n+(Number(r.correct)||0),0), points:rows.reduce((n,r)=>n+(Number(r.points)||0),0) }; }
+
+const clean = (s, max = 80) => String(s ?? '').trim().slice(0, max);
+const emailNorm = s => clean(s, 254).toLowerCase();
+const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const hashPassword = (password, salt = crypto.randomBytes(16).toString('hex')) => new Promise((resolve, reject) => {
+  crypto.scrypt(password, salt, 64, (err, key) => err ? reject(err) : resolve({ salt, hash: key.toString('hex') }));
+});
+const verifyPassword = async (password, record) => {
+  if (typeof password !== 'string' || password.length > 128 || !record || typeof record.salt !== 'string' || typeof record.hash !== 'string' || !/^[a-f0-9]{128}$/i.test(record.hash)) return false;
+  try {
+    const result = await hashPassword(password, record.salt);
+    const actual = Buffer.from(result.hash, 'hex'), expected = Buffer.from(record.hash, 'hex');
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  } catch { return false; }
+};
+function json(res, status, data, headers = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', ...headers });
+  res.end(JSON.stringify(data));
+}
+function cookie(res, token) {
+  const parts = [`fqp_session=${token}`, 'HttpOnly', 'SameSite=Lax', 'Path=/', `Max-Age=${Math.floor(SESSION_TTL/1000)}`];
+  if (SECURE_COOKIE) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+function clearCookie(res) { res.setHeader('Set-Cookie', 'fqp_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' + (SECURE_COOKIE ? '; Secure' : '')); }
+function sessionUser(req) {
+  const token = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('fqp_session='))?.slice(12);
+  const item = token && sessions.get(token);
+  if (!item || item.expires < Date.now()) { if (token) sessions.delete(token); return null; }
+  item.expires = Date.now() + SESSION_TTL;
+  return users.find(u => u.id === item.userId) || null;
+}
+async function body(req) {
+  let raw = '', size = 0;
+  for await (const chunk of req) { size += chunk.length; if (size > MAX_BODY) throw Object.assign(new Error('حجم الطلب كبير'), { status: 413 }); raw += chunk; }
+  try { return raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error('بيانات JSON غير صالحة'), { status: 400 }); }
+}
+function rateLimit(req, key, limit = 12, windowMs = 10 * 60 * 1000) {
+  const ip = req.socket.remoteAddress || 'unknown', id = `${ip}:${key}`, now = Date.now();
+  const entry = attempts.get(id);
+  if (!entry || entry.until < now) { attempts.set(id, { count: 1, until: now + windowMs }); return true; }
+  entry.count++; return entry.count <= limit;
+}
+function requireAuth(user, res) { if (!user) { json(res, 401, { error: 'سجّل الدخول أولاً' }); return false; } return true; }
+function requireAdmin(user, res) { if (!requireAuth(user, res)) return false; if (user.role !== 'admin') { json(res, 403, { error: 'هذه الصفحة للإدارة فقط' }); return false; } return true; }
+
+// Optional first administrator: set ADMIN_EMAIL and ADMIN_PASSWORD before first start.
+if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD && !users.some(u => u.role === 'admin')) {
+  const email = emailNorm(process.env.ADMIN_EMAIL), password = process.env.ADMIN_PASSWORD;
+  if (validEmail(email) && password.length >= 12) {
+    const cred = await hashPassword(password);
+    users.push({ id: crypto.randomUUID(), email, name: 'Owner', role: 'admin', ...cred, createdAt: new Date().toISOString() });
+    await writeJson('users.json', users);
+    console.log(`Initial admin created: ${email}`);
+  } else console.warn('ADMIN_EMAIL/ADMIN_PASSWORD غير صالحين؛ كلمة المرور يجب أن تكون 12 حرفاً على الأقل.');
+}
+
+function roomPublic(room, userId) {
+  const q = room.status === 'playing' ? room.questions[room.index] : null;
+  return { code: room.code, status: room.status, host: room.players.find(p => p.userId === room.hostId)?.name || '', isHost: room.hostId === userId, players: room.players.map(p => ({ name: p.name, score: p.score, correct: p.correct, answeredCurrent: !!(q && p.answers.some(a => a.questionId === q.id)) })), questionNumber: room.status === 'playing' ? room.index + 1 : 0, total: room.questions.length, question: q ? { id: q.id, question: q.question, options: q.options, category: q.category, difficulty: q.difficulty } : null, myAnswered: !!(q && room.players.find(p => p.userId === userId)?.answers.some(a => a.questionId === q.id)), results: room.status === 'finished' ? [...room.players].sort((a,b) => b.score-a.score || b.correct-a.correct).map((p,i) => ({ rank:i+1, name:p.name, score:p.score, correct:p.correct })) : [] };
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    // Bound in-memory state: expired sessions, rate-limit buckets and abandoned rounds are discarded.
+    const now = Date.now();
+    for (const [key, value] of sessions) if (value.expires < now) sessions.delete(key);
+    for (const [key, value] of attempts) if (value.until < now) attempts.delete(key);
+    for (const [key, value] of secureRounds) if (now - (value.lastActivityAt || value.startedAt) > 15 * 60 * 1000) secureRounds.delete(key);
+    for (const [key, value] of friendRooms) if (now - value.lastActivityAt > 60 * 60 * 1000 || (value.status === 'finished' && now - value.finishedAt > 10 * 60 * 1000)) friendRooms.delete(key);
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const route = url.pathname;
+    // Reject cross-site state-changing browser requests (CSRF protection).
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method)) {
+      const origin = req.headers.origin;
+      if (origin) { try { if (new URL(origin).host !== req.headers.host) return json(res, 403, { error: 'مصدر الطلب غير مسموح' }); } catch { return json(res, 403, { error: 'مصدر الطلب غير صالح' }); } }
+      if (!origin && req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'تم رفض طلب عابر للمواقع' });
+    }
+    if (req.method === 'GET' && route === '/api/health') {
+      let database = pool ? 'connected' : 'local-json';
+      if (pool) { try { await pool.query('SELECT 1'); } catch { database = 'unavailable'; return json(res, 503, { ok: false, service: 'Football Quiz Pro API', version: APP_VERSION, storage: 'postgresql', database }); } }
+      return json(res, 200, { ok: true, service: 'Football Quiz Pro API', version: APP_VERSION, storage: pool ? 'postgresql' : 'local-json', database, node: process.versions.node, uptimeSeconds: Math.floor(process.uptime()) });
+    }
+    // Server-authoritative wallet, daily login reward and missions. Only verified rounds count.
+    if (req.method === 'GET' && route === '/api/economy/state') {
+      if (!requireAuth(user,res)) return;
+      const day=utcDay(), a=economyAccount(user.id), m=dailyMetrics(user.id,day);
+      const missions=[{id:'play5',title:'العب 5 جولات',target:5,value:m.rounds,reward:15},{id:'correct10',title:'حقق 10 إجابات صحيحة',target:10,value:m.correct,reward:20},{id:'score100',title:'اجمع 100 نقطة',target:100,value:m.points,reward:25}].map(x=>({...x,completed:x.value>=x.target,claimed:a.missionClaims[day]?.includes(x.id)||false}));
+      return json(res,200,{wallet:{coins:a.coins,hints:a.hints,streak:a.streak},daily:{day,claimed:a.dailyClaim===day,reward:20+Math.min(30,Math.max(0,a.streak-1)*5)},missions,metrics:m,storage:pool?'postgresql':'local-json'});
+    }
+    if (req.method === 'POST' && route === '/api/economy/daily-claim') {
+      if (!requireAuth(user,res)) return;
+      if (!rateLimit(req,'economy-daily',10,60*60*1000)) return json(res,429,{error:'محاولات كثيرة، حاول لاحقاً'});
+      const a=economyAccount(user.id), day=utcDay(); if(a.dailyClaim===day) return json(res,409,{error:'استلمت مكافأة اليوم بالفعل'});
+      const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10); a.streak=a.lastVisit===yesterday?a.streak+1:1; a.lastVisit=day; a.dailyClaim=day; const reward=20+Math.min(30,(a.streak-1)*5); a.coins+=reward;
+      await saveEconomy(); return json(res,200,{ok:true,reward,wallet:{coins:a.coins,hints:a.hints,streak:a.streak}});
+    }
+    if (req.method === 'POST' && route === '/api/economy/mission-claim') {
+      if (!requireAuth(user,res)) return;
+      const b=await body(req), day=utcDay(), a=economyAccount(user.id), m=dailyMetrics(user.id,day);
+      const catalog={play5:{target:5,value:m.rounds,reward:15},correct10:{target:10,value:m.correct,reward:20},score100:{target:100,value:m.points,reward:25}}, mission=catalog[String(b.missionId||'')];
+      if(!mission) return json(res,400,{error:'مهمة غير صالحة'});
+      if(mission.value<mission.target) return json(res,409,{error:'لم تكمل المهمة بعد'});
+      a.missionClaims[day]=a.missionClaims[day]||[]; if(a.missionClaims[day].includes(b.missionId)) return json(res,409,{error:'استلمت مكافأة هذه المهمة بالفعل'});
+      a.missionClaims[day].push(b.missionId); a.coins+=mission.reward; await saveEconomy(); return json(res,200,{ok:true,reward:mission.reward,wallet:{coins:a.coins,hints:a.hints,streak:a.streak}});
+    }
+    if (req.method === 'POST' && route === '/api/economy/shop/hints') {
+      if (!requireAuth(user,res)) return;
+      const a=economyAccount(user.id); if(a.coins<30) return json(res,409,{error:'رصيد العملات غير كافٍ'});
+      a.coins-=30; a.hints+=3; await saveEconomy(); return json(res,200,{ok:true,purchased:3,wallet:{coins:a.coins,hints:a.hints,streak:a.streak}});
+    }
+    if (req.method === 'GET' && route === '/api/leaderboard') {
+      const rows = users.filter(u => u.role !== 'admin' && progress[u.id]?.data?.leaderboardOptIn === true).map(u => {
+        const rounds = secureResults.filter(r => r.userId === u.id);
+        return { name: u.name, points: rounds.reduce((n,r)=>n+(Number(r.points)||0),0), rounds: rounds.length, bestAccuracy: rounds.reduce((m,r)=>Math.max(m,Number(r.accuracy)||0),0) };
+      }).filter(r => r.rounds > 0).sort((a,b) => b.points-a.points || b.bestAccuracy-a.bestAccuracy).slice(0,50);
+      return json(res,200,{ leaderboard: rows, updatedAt: new Date().toISOString(), ranking: 'verified-rounds-only', storage: pool ? 'postgresql' : 'local-json' });
+    }
+    if (req.method === 'GET' && route === '/api/profile/verified') {
+      const profileUser = sessionUser(req);
+      if (!requireAuth(profileUser,res)) return;
+      const mine = secureResults.filter(r => r.userId === profileUser.id).sort((a,b)=>b.finishedAt.localeCompare(a.finishedAt));
+      return json(res,200,{ stats:{ rounds:mine.length, points:mine.reduce((n,r)=>n+(Number(r.points)||0),0), correct:mine.reduce((n,r)=>n+(Number(r.correct)||0),0), questions:mine.reduce((n,r)=>n+(Number(r.total)||0),0), bestAccuracy:mine.reduce((m,r)=>Math.max(m,Number(r.accuracy)||0),0), recent:mine.slice(0,10).map(({points,correct,total,accuracy,finishedAt})=>({points,correct,total,accuracy,finishedAt})) } });
+    }
+    if (req.method === 'GET' && route === '/api/career') {
+      const careerUser = sessionUser(req);
+      if (!requireAuth(careerUser,res)) return;
+      const mine = secureResults.filter(r => r.userId === careerUser.id);
+      const rounds = mine.length;
+      const points = mine.reduce((n,r)=>n+(Number(r.points)||0),0);
+      const correct = mine.reduce((n,r)=>n+(Number(r.correct)||0),0);
+      const total = mine.reduce((n,r)=>n+(Number(r.total)||0),0);
+      const accuracy = total ? Math.round(correct/total*100) : 0;
+      const level = Math.floor(Math.sqrt(Math.max(0,points)/250))+1;
+      const levelFloor = 250*Math.pow(level-1,2);
+      const nextLevel = 250*Math.pow(level,2);
+      const achievements = [
+        {id:'first_round',title:'أول صافرة',description:'أكمل أول جولة موثقة',unlocked:rounds>=1},
+        {id:'five_rounds',title:'لاعب منتظم',description:'أكمل 5 جولات موثقة',unlocked:rounds>=5},
+        {id:'twenty_rounds',title:'نجم الملاعب',description:'أكمل 20 جولة موثقة',unlocked:rounds>=20},
+        {id:'century_points',title:'هداف النقاط',description:'اجمع 1000 نقطة موثقة',unlocked:points>=1000},
+        {id:'accuracy_80',title:'عين الصقر',description:'حقق دقة 80% مع 20 إجابة على الأقل',unlocked:total>=20 && accuracy>=80},
+        {id:'five_hundred_correct',title:'موسوعة كروية',description:'حقق 500 إجابة صحيحة',unlocked:correct>=500}
+      ];
+      const recent = mine.sort((a,b)=>String(b.finishedAt||'').localeCompare(String(a.finishedAt||''))).slice(0,8).map(({points,correct,total,accuracy,finishedAt})=>({points,correct,total,accuracy,finishedAt}));
+      return json(res,200,{career:{level,xp:points,xpInLevel:points-levelFloor,xpForNextLevel:nextLevel-levelFloor,progressToNextLevel:Math.max(0,Math.min(100,Math.round((points-levelFloor)/(nextLevel-levelFloor)*100))),rounds,points,correct,total,accuracy,bestAccuracy:mine.reduce((m,r)=>Math.max(m,Number(r.accuracy)||0),0),achievements,recent},season:{name:'موسم الأساطير',status:'ongoing',note:'المستوى والخبرة محسوبان من الجولات التي تحقق منها الخادم فقط.'}});
+    }
+    if (req.method === 'POST' && route === '/api/register') {
+      if (!rateLimit(req, 'register', 5)) return json(res, 429, { error: 'محاولات كثيرة، حاول لاحقاً' });
+      const b = await body(req), email = emailNorm(b.email), name = clean(b.name, 40), password = String(b.password || '');
+      if (!validEmail(email) || name.length < 2 || password.length < 10 || password.length > 128) return json(res, 400, { error: 'أدخل بريداً صحيحاً واسماً من حرفين وكلمة مرور من 10 إلى 128 حرفاً' });
+      if (users.some(u => u.email === email) || pendingRegistrations.has(email)) return json(res, 409, { error: 'البريد مستخدم بالفعل أو يجري إنشاء حساب به' });
+      pendingRegistrations.add(email);
+      try {
+        const cred = await hashPassword(password);
+        if (users.some(u => u.email === email)) return json(res, 409, { error: 'البريد مستخدم بالفعل' });
+        const user = { id: crypto.randomUUID(), email, name, role: 'user', ...cred, createdAt: new Date().toISOString() };
+        users.push(user);
+        try { await writeJson('users.json', users); }
+        catch (err) { users.splice(users.indexOf(user), 1); throw err; }
+        const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { userId: user.id, expires: Date.now() + SESSION_TTL }); cookie(res, token);
+        return json(res, 201, { user: { id: user.id, email, name, role: user.role } });
+      } finally { pendingRegistrations.delete(email); }
+    }
+    if (req.method === 'POST' && route === '/api/login') {
+      if (!rateLimit(req, 'login', 10)) return json(res, 429, { error: 'محاولات كثيرة، حاول لاحقاً' });
+      const b = await body(req), email = emailNorm(b.email), password = String(b.password || ''), user = users.find(u => u.email === email);
+      if (password.length > 128 || !user || !(await verifyPassword(password, user))) return json(res, 401, { error: 'البريد أو كلمة المرور غير صحيحة' });
+      const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { userId: user.id, expires: Date.now() + SESSION_TTL }); cookie(res, token);
+      return json(res, 200, { user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+    }
+    if (req.method === 'POST' && route === '/api/logout') { const u = sessionUser(req); if (u) { const token = (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('fqp_session='))?.slice(12); if(token) sessions.delete(token); for (const [id, round] of secureRounds) if (round.userId === u.id) secureRounds.delete(id); } clearCookie(res); return json(res, 200, { ok: true }); }
+    if (req.method === 'GET' && route === '/api/questions') return json(res, 200, { questions: questions.map(({id,question,options,category,difficulty})=>({id,question,options,category,difficulty})) });
+    if(req.method==='POST'&&route==='/api/paymob/webhook'){
+      const payload=await body(req),obj=payload.obj||{},hmac=url.searchParams.get('hmac')||'';
+      if(!validPaymobHmac(obj,hmac))return json(res,401,{error:'Invalid Paymob signature'});
+      const event=String(obj.id||'');if(!event)return json(res,400,{error:'Missing event id'});
+      if(paymentStore.events.includes(event))return json(res,200,{ok:true,duplicate:true});
+      const order=Object.values(paymentStore.orders).find(o=>String(o.paymobOrderId)===String(obj.order?.id));
+      if(order&&obj.success===true&&!obj.error_occured&&!obj.is_refunded&&!obj.is_voided&&Number(obj.amount_cents)===order.amountCents&&obj.currency==='EGP'){
+        const account=users.find(u=>u.id===order.userId);
+        if(account){const days=order.period==='annual'?365:30;account.membership={plan:order.plan,status:'active',expiresAt:new Date(Date.now()+days*86400000).toISOString(),provider:'paymob',eventId:event};order.status='paid';await writeJson('users.json',users);}
+      } else if(order&&order.status!=='paid')order.status='failed';
+      paymentStore.events.push(event);paymentStore.events=paymentStore.events.slice(-5000);await savePaymentStore();return json(res,200,{ok:true});
+    }
+    const user = sessionUser(req);
+    if(req.method==='GET'&&route==='/api/membership/plans')return json(res,200,{currency:'EGP',billingEnabled:!!(process.env.PAYMOB_SECRET_KEY&&process.env.PAYMOB_PUBLIC_KEY&&process.env.PAYMOB_INTEGRATION_ID&&process.env.PAYMOB_HMAC_SECRET),plans:[{id:'free',monthly:0,annual:0},{id:'starter',monthly:39,annual:399},{id:'pro',monthly:79,annual:799},{id:'elite',monthly:149,annual:1499},{id:'family',monthly:229,annual:2299}]});
+    if(req.method==='GET'&&route==='/api/membership/me'){if(!requireAuth(user,res))return;const m=user.membership&&user.membership.status==='active'&&Date.parse(user.membership.expiresAt)>Date.now()?user.membership:{plan:'free',status:'free',expiresAt:null};return json(res,200,{membership:m});}
+    if(req.method==='POST'&&route==='/api/membership/checkout'){
+      if(!requireAuth(user,res))return;const b=await body(req),plan=String(b.plan||''),period=String(b.period||''),phone=String(b.phone||'').replace(/[\\s-]/g,'');
+      if(!PAID_PLANS[plan]||!['monthly','annual'].includes(period))return json(res,400,{error:'باقة أو مدة غير صالحة'});
+      if(!/^\\+?20?1[0125][0-9]{8}$/.test(phone))return json(res,400,{error:'أدخل رقم هاتف مصري صحيحاً'});
+      const env=['PAYMOB_SECRET_KEY','PAYMOB_PUBLIC_KEY','PAYMOB_INTEGRATION_ID','PAYMOB_HMAC_SECRET','APP_URL'];if(env.some(k=>!process.env[k]))return json(res,503,{error:'Paymob غير مُعد بعد. لم يتم خصم أي مبلغ.',code:'PAYMOB_NOT_CONFIGURED'});
+      const amount=PAID_PLANS[plan][period],ref='fqp_'+crypto.randomUUID(),[first,...tail]=String(user.name||'Customer').split(/\\s+/),last=tail.join(' ')||'User';
+      const payload={amount:amount*100,currency:'EGP',payment_methods:[Number(process.env.PAYMOB_INTEGRATION_ID)],items:[{name:'Football Quiz Pro '+plan,amount:amount*100,description:plan+' membership '+period,quantity:1}],billing_data:{first_name:first,last_name:last,email:user.email,phone_number:phone,apartment:'NA',floor:'NA',street:'NA',building:'NA',shipping_method:'NA',postal_code:'NA',city:'Alexandria',country:'EGY',state:'Alexandria'},customer:{first_name:first,last_name:last,email:user.email},special_reference:ref,notification_url:process.env.APP_URL.replace(/\/$/,'')+'/api/paymob/webhook',redirection_url:process.env.APP_URL.replace(/\/$/,'')+'/payment/complete'};
+      let response,data;try{response=await fetch(PAYMOB_BASE+'/v1/intention/',{method:'POST',headers:{Authorization:'Token '+process.env.PAYMOB_SECRET_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});data=await response.json();}catch{return json(res,502,{error:'تعذر الاتصال بـ Paymob'});}
+      if(!response.ok||!data.client_secret)return json(res,502,{error:'فشل إنشاء عملية الدفع لدى Paymob'});
+      paymentStore.orders[ref]={reference:ref,userId:user.id,plan,period,amountCents:amount*100,paymobOrderId:data.intention_order_id||data.order?.id,status:'pending',createdAt:new Date().toISOString()};await savePaymentStore();
+      const checkoutUrl=PAYMOB_BASE+'/unifiedcheckout/?publicKey='+encodeURIComponent(process.env.PAYMOB_PUBLIC_KEY)+'&clientSecret='+encodeURIComponent(data.client_secret);
+      return json(res,200,{ok:true,checkoutUrl,reference:ref,amount,currency:'EGP'});
+    }
+
+    // Server-authoritative rounds: correct answers never leave the server before submission.
+    if (req.method === 'POST' && route === '/api/secure-round/abandon') {
+      if (!requireAuth(user, res)) return;
+      const b = await body(req), id = String(b.attemptId || ''), round = secureRounds.get(id);
+      if (!round || round.userId !== user.id) return json(res, 200, { ok: true, abandoned: false });
+      secureRounds.delete(id);
+      return json(res, 200, { ok: true, abandoned: true });
+    }
+    if (req.method === 'POST' && route === '/api/secure-round/start') {
+      if (!requireAuth(user, res)) return;
+      if (!rateLimit(req, 'secure-round-start', 8, 60 * 60 * 1000)) return json(res, 429, { error: 'بدأت جولات كثيرة، حاول لاحقاً' });
+      // A player can hold only one active round; starting again releases an abandoned attempt.
+      for (const [id, active] of secureRounds) if (active.userId === user.id) secureRounds.delete(id);
+      if (secureRounds.size >= 5000) return json(res, 503, { error: 'الخادم مشغول حالياً، حاول بعد قليل' });
+      const poolQuestions = questions.filter(q => q && q.id && q.question && Array.isArray(q.options) && q.options.length === 4 && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
+      if (poolQuestions.length < 5) return json(res, 503, { error: 'لا توجد أسئلة كافية لبدء الجولة الآمنة. أضف 5 أسئلة على الأقل من لوحة الإدارة.' });
+      const shuffled = [...poolQuestions].sort(() => Math.random() - 0.5).slice(0, Math.min(10, poolQuestions.length));
+      const attemptId = crypto.randomUUID();
+      const round = { id: attemptId, userId: user.id, questions: shuffled, index: 0, correct: 0, points: 0, answers: [], startedAt: Date.now(), questionStartedAt: Date.now(), lastActivityAt: Date.now(), finished: false };
+      secureRounds.set(attemptId, round);
+      return json(res, 201, { attemptId, total: shuffled.length, question: { ...((({ id, question, options, category, difficulty }) => ({ id, question, options, category, difficulty }))(shuffled[0])) }, questionNumber: 1, timeLimitSeconds: 45 });
+    }
+    if (req.method === 'POST' && route === '/api/secure-round/answer') {
+      if (!requireAuth(user, res)) return;
+      const b = await body(req), round = secureRounds.get(String(b.attemptId || ''));
+      if (!round || round.userId !== user.id) return json(res, 404, { error: 'الجولة غير موجودة أو انتهت' });
+      if (round.finished) return json(res, 409, { error: 'الجولة منتهية بالفعل' });
+      if (round.answers.length > round.index) return json(res, 409, { error: 'تم تسجيل إجابة هذا السؤال بالفعل' });
+      const q = round.questions[round.index];
+      if (String(b.questionId || '') !== String(q.id)) return json(res, 409, { error: 'هذا السؤال تم تجاوزه أو أن الطلب مكرر' });
+      let submitted = Number(b.answerIndex);
+      if (!Number.isInteger(submitted) || submitted < -1 || submitted > 3) return json(res, 400, { error: 'اختيار الإجابة غير صالح' });
+      const now = Date.now();
+      round.lastActivityAt = now;
+      const expired = now - round.questionStartedAt > 45_000;
+      if (expired) submitted = -1;
+      const correct = !expired && submitted === Number(q.answer);
+      if (correct) { round.correct++; round.points += Math.max(10, Number(q.points) || (q.difficulty === 'صعب' ? 30 : q.difficulty === 'سهل' ? 10 : 20)); }
+      round.answers.push({ questionId: q.id, correct, answerIndex: submitted, answeredAt: Date.now() });
+      round.index++;
+      const next = round.questions[round.index];
+      if (next) round.questionStartedAt = Date.now();
+      return json(res, 200, { correct, expired, correctAnswerIndex: Number(q.answer), explanation: clean(q.explanation || '', 300), finished: !next, score: round.points, correctCount: round.correct, questionNumber: round.index + 1, total: round.questions.length, nextQuestion: next ? (({ id, question, options, category, difficulty }) => ({ id, question, options, category, difficulty }))(next) : null });
+    }
+    if (req.method === 'POST' && route === '/api/secure-round/finish') {
+      if (!requireAuth(user, res)) return;
+      const b = await body(req), round = secureRounds.get(String(b.attemptId || ''));
+      if (!round || round.userId !== user.id) return json(res, 404, { error: 'الجولة غير موجودة أو انتهت' });
+      if (round.index !== round.questions.length) return json(res, 409, { error: 'أجب عن كل أسئلة الجولة أولاً' });
+      if (round.finished) return json(res, 409, { error: 'تم إنهاء الجولة بالفعل' });
+      round.finished = true;
+      round.lastActivityAt = Date.now();
+      const result = { attemptId: round.id, userId: user.id, name: user.name, total: round.questions.length, correct: round.correct, points: round.points, accuracy: Math.round(round.correct / round.questions.length * 100), durationSeconds: Math.max(0, Math.round((Date.now() - round.startedAt) / 1000)), verifiedByServer: true, finishedAt: new Date().toISOString() };
+      secureResults.push(result);
+      try { await writeJson('secure-results.json', secureResults); }
+      catch (err) { const at = secureResults.findIndex(r => r.attemptId === round.id); if (at >= 0) secureResults.splice(at, 1); round.finished = false; throw err; }
+      secureRounds.delete(round.id);
+      return json(res, 200, { result });
+    }
+    // Friend challenge rooms: REST polling, server-owned questions and scores.
+    if (req.method === 'POST' && route === '/api/rooms/create') {
+      if (!requireAuth(user, res)) return;
+      if (!rateLimit(req, 'room-create', 5, 60 * 60 * 1000)) return json(res, 429, { error: 'أنشأت غرفاً كثيرة، حاول لاحقاً' });
+      if (friendRooms.size >= 300) return json(res, 503, { error: 'الغرف ممتلئة حالياً، حاول لاحقاً' });
+      let code = '';
+      for (let n = 0; n < 12 && (!code || friendRooms.has(code)); n++) code = crypto.randomBytes(3).toString('hex').toUpperCase();
+      const room = { code, hostId: user.id, status: 'waiting', players: [{ userId: user.id, name: user.name, score: 0, correct: 0, answers: [] }], questions: [], index: 0, createdAt: Date.now(), lastActivityAt: Date.now(), finishedAt: 0 };
+      friendRooms.set(code, room);
+      return json(res, 201, { room: roomPublic(room, user.id), code });
+    }
+    if (req.method === 'POST' && route === '/api/rooms/join') {
+      if (!requireAuth(user, res)) return;
+      const b = await body(req), code = clean(b.code, 6).toUpperCase(), room = friendRooms.get(code);
+      if (!room) return json(res, 404, { error: 'كود الغرفة غير صحيح أو انتهت صلاحيتها' });
+      if (room.status !== 'waiting') return json(res, 409, { error: 'بدأت المباراة بالفعل أو انتهت' });
+      if (!room.players.some(p => p.userId === user.id) && room.players.length >= 8) return json(res, 409, { error: 'الغرفة مكتملة؛ الحد الأقصى 8 لاعبين' });
+      if (!room.players.some(p => p.userId === user.id)) room.players.push({ userId: user.id, name: user.name, score: 0, correct: 0, answers: [] });
+      room.lastActivityAt = Date.now();
+      return json(res, 200, { room: roomPublic(room, user.id) });
+    }
+    const roomRoute = route.match(/^\/api\/rooms\/([A-Z0-9]{6})(?:\/(start|state|answer))?$/);
+    if (roomRoute) {
+      if (!requireAuth(user, res)) return;
+      const room = friendRooms.get(roomRoute[1]);
+      if (!room) return json(res, 404, { error: 'الغرفة غير موجودة أو انتهت صلاحيتها' });
+      const player = room.players.find(p => p.userId === user.id);
+      if (!player) return json(res, 403, { error: 'انضم للغرفة أولاً' });
+      room.lastActivityAt = Date.now();
+      if (room.status === 'playing' && Date.now() - room.questionStartedAt > 45_000) {
+        const expiredQuestion = room.questions[room.index];
+        if (expiredQuestion) {
+          for (const p of room.players) if (!p.answers.some(a => a.questionId === expiredQuestion.id)) p.answers.push({ questionId: expiredQuestion.id, correct: false, timedOut: true });
+          room.index++; room.questionStartedAt = Date.now();
+          if (room.index >= room.questions.length) { room.status = 'finished'; room.finishedAt = Date.now(); }
+        }
+      }
+      const action = roomRoute[2] || 'state';
+      if (action === 'start' && req.method === 'POST') {
+        if (room.hostId !== user.id) return json(res, 403, { error: 'صاحب الغرفة فقط يمكنه بدء المباراة' });
+        if (room.status !== 'waiting') return json(res, 409, { error: 'المباراة بدأت بالفعل' });
+        if (room.players.length < 2) return json(res, 409, { error: 'لازم لاعب آخر ينضم قبل البداية' });
+        const valid = questions.filter(q => q && q.id && q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
+        if (valid.length < 5) return json(res, 503, { error: 'لا توجد أسئلة كافية' });
+        room.questions = [...valid].sort(() => Math.random() - 0.5).slice(0, 10);
+        room.status = 'playing'; room.index = 0; room.startedAt = Date.now(); room.questionStartedAt = Date.now();
+        return json(res, 200, { room: roomPublic(room, user.id) });
+      }
+      if (action === 'answer' && req.method === 'POST') {
+        if (room.status !== 'playing') return json(res, 409, { error: 'المباراة ليست جارية' });
+        const b = await body(req), q = room.questions[room.index];
+        if (!q || String(b.questionId || '') !== String(q.id)) return json(res, 409, { error: 'السؤال غير صالح أو تم تجاوزه' });
+        if (player.answers.some(a => a.questionId === q.id)) return json(res, 409, { error: 'سجلت إجابتك بالفعل لهذا السؤال' });
+        const answer = Number(b.answerIndex);
+        if (!Number.isInteger(answer) || answer < 0 || answer > 3) return json(res, 400, { error: 'اختيار الإجابة غير صالح' });
+        const correct = answer === Number(q.answer);
+        if (correct) { player.correct++; player.score += Math.max(10, Number(q.points) || (q.difficulty === 'صعب' ? 30 : q.difficulty === 'سهل' ? 10 : 20)); }
+        player.answers.push({ questionId: q.id, correct });
+        const allAnswered = room.players.every(p => p.answers.some(a => a.questionId === q.id));
+        if (allAnswered) { room.index++; room.questionStartedAt = Date.now(); if (room.index >= room.questions.length) { room.status = 'finished'; room.finishedAt = Date.now(); } }
+        return json(res, 200, { correct, correctAnswerIndex: Number(q.answer), room: roomPublic(room, user.id) });
+      }
+      if (req.method === 'GET' && action === 'state') return json(res, 200, { room: roomPublic(room, user.id) });
+    }
+    if (req.method === 'GET' && route === '/api/me') return user ? json(res, 200, { user: { id:user.id, email:user.email, name:user.name, role:user.role } }) : json(res, 200, { user: null });
+    if (req.method === 'GET' && route === '/api/progress') { if (!requireAuth(user,res)) return; return json(res, 200, { progress: progress[user.id] || null }); }
+    if (req.method === 'PUT' && route === '/api/progress') {
+      if (!requireAuth(user,res)) return;
+      const b = await body(req); if (!b.progress || typeof b.progress !== 'object' || JSON.stringify(b.progress).length > 20000) return json(res,400,{error:'بيانات التقدم غير صالحة'});
+      progress[user.id] = { data: b.progress, updatedAt: new Date().toISOString() }; await writeJson('progress.json', progress); return json(res,200,{ok:true,updatedAt:progress[user.id].updatedAt});
+    }
+    if (route === '/api/admin/overview' && req.method === 'GET') { if (!requireAdmin(user,res)) return; return json(res,200,{ users:users.length, admins:users.filter(u=>u.role==='admin').length, questions:questions.length, progressRecords:Object.keys(progress).length }); }
+    if (route === '/api/admin/questions' && req.method === 'GET') { if (!requireAdmin(user,res)) return; return json(res,200,{questions}); }
+    if (route === '/api/admin/questions' && req.method === 'POST') {
+      if (!requireAdmin(user,res)) return; const b=await body(req), q=clean(b.question,500), options=Array.isArray(b.options)?b.options.slice(0,6).map(x=>clean(x,160)):[], answer=Number(b.answer);
+      if(q.length<8 || options.length!==4 || new Set(options).size!==4 || options.some(x=>!x) || !Number.isInteger(answer) || answer<0 || answer>=options.length) return json(res,400,{error:'أدخل السؤال وأربعة اختيارات مختلفة ورقم إجابة صحيح'});
+      const item={id:crypto.randomUUID(),question:q,options,answer,category:clean(b.category,40)||'عام',difficulty:['سهل','متوسط','صعب'].includes(b.difficulty)?b.difficulty:'متوسط',createdAt:new Date().toISOString()}; questions.push(item); await writeJson('questions.json',questions); return json(res,201,{question:item});
+    }
+    const del = route.match(/^\/api\/admin\/questions\/([a-f0-9-]+)$/i);
+    if (del && req.method === 'DELETE') { if (!requireAdmin(user,res)) return; const i=questions.findIndex(q=>q.id===del[1]); if(i<0)return json(res,404,{error:'السؤال غير موجود'}); questions.splice(i,1); await writeJson('questions.json',questions); return json(res,200,{ok:true}); }
+    if (req.method === 'GET' && route === '/') { res.writeHead(302,{Location:'/index.html'}); return res.end(); }
+    if (req.method === 'GET' && !route.startsWith('/api/')) {
+      const safePath = route === '/' ? '/index.html' : decodeURIComponent(route);
+      const file = path.resolve(ROOT, `.${safePath}`);
+      if (!file.startsWith(ROOT + path.sep)) return json(res,403,{error:'Forbidden'});
+      const ext=path.extname(file), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
+      try { const data=await fs.readFile(file); res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'}); return res.end(data); } catch { return json(res,404,{error:'Not found'}); }
+    }
+    return json(res,404,{error:'المسار غير موجود'});
+  } catch (e) { console.error(e); return json(res,e.status||500,{error:e.status?e.message:'حدث خطأ داخلي'}); }
+});
+server.listen(PORT, HOST, () => console.log(`Football Quiz Pro API running at http://${HOST}:${PORT}`));
+for (const signal of ['SIGINT','SIGTERM']) process.on(signal, async () => { try { await pool?.end(); } finally { process.exit(0); } });

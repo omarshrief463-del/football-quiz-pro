@@ -1,0 +1,13 @@
+{
+  "name": "Football Quiz Pro",
+  "short_name": "FQ Pro",
+  "description": "تحديات وأسئلة كرة القدم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d1b",
+  "theme_color": "#101326",
+  "icons": [{"src":"logo.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

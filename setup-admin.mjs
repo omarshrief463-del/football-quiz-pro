@@ -1,0 +1,18 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import readline from 'node:readline/promises';
+import { stdin as input, stdout as output } from 'node:process';
+import pg from 'pg';
+const { Pool } = pg;
+const ROOT=path.dirname(fileURLToPath(import.meta.url));
+try{const t=await fs.readFile(path.join(ROOT,'.env'),'utf8');for(const line of t.split(/\r?\n/)){const m=line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);if(m&&!m[1].startsWith('#')&&process.env[m[1]]===undefined)process.env[m[1]]=m[2].replace(/^([\'\"])(.*)\1$/,'$2');}}catch(e){if(e.code!=='ENOENT')throw e;}
+let email,password,name;
+if(!input.isTTY){const raw=await new Promise((resolve,reject)=>{let data='';input.setEncoding('utf8');input.on('data',chunk=>data+=chunk);input.on('end',()=>resolve(data));input.on('error',reject);});const lines=raw.split(/\r?\n/);email=(lines[0]||'').trim().toLowerCase();password=lines[1]||'';name=(lines[2]||'').trim()||'Owner';}
+else{const rl=readline.createInterface({input,output});email=(await rl.question('Admin email (your real Gmail): ')).trim().toLowerCase();password=await rl.question('Choose a strong password (12+ chars): ');name=(await rl.question('Admin display name [Owner]: ')).trim()||'Owner';rl.close();}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||password.length>128){console.error('Invalid email or password length.');process.exit(1);}
+const salt=crypto.randomBytes(16).toString('hex');const hash=await new Promise((resolve,reject)=>crypto.scrypt(password,salt,64,(e,k)=>e?reject(e):resolve(k.toString('hex'))));
+const user={id:crypto.randomUUID(),email,name,role:'admin',salt,hash,createdAt:new Date().toISOString()};
+const pool=process.env.DATABASE_URL?new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSL==='true'?{rejectUnauthorized:true}:undefined}):null;
+try{if(pool){await pool.query(`CREATE TABLE IF NOT EXISTS fqp_state (id SMALLINT PRIMARY KEY CHECK (id=1),payload JSONB NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);const client=await pool.connect();try{await client.query('BEGIN');await client.query("INSERT INTO fqp_state(id,payload) VALUES(1,'{\"users\":[],\"questions\":[],\"progress\":{}}'::jsonb) ON CONFLICT(id) DO NOTHING");const r=await client.query('SELECT payload FROM fqp_state WHERE id=1 FOR UPDATE');const state=r.rows[0]?.payload||{users:[],questions:[],progress:{}};state.users=state.users||[];if(state.users.some(u=>u.email===email))throw new Error('This email already has an account.');if(state.users.some(u=>u.role==='admin'))throw new Error('An admin already exists.');state.users.push(user);await client.query('INSERT INTO fqp_state(id,payload) VALUES(1,$1::jsonb) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(state)]);await client.query('COMMIT');}catch(err){await client.query('ROLLBACK').catch(()=>{});throw err;}finally{client.release();}}else{const dir=path.join(ROOT,'data');await fs.mkdir(dir,{recursive:true});const file=path.join(dir,'users.json');let users=[];try{users=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}if(users.some(u=>u.email===email))throw new Error('This email already has an account.');if(users.some(u=>u.role==='admin'))throw new Error('An admin already exists.');users.push(user);const tmp=file+'.tmp';await fs.writeFile(tmp,JSON.stringify(users,null,2),{mode:0o600});await fs.rename(tmp,file);}console.log(`Admin account created: ${email}`);console.log('Password is the one you entered. It is not stored or printed in plaintext.');}catch(e){console.error(e.message);process.exitCode=1;}finally{await pool?.end();}

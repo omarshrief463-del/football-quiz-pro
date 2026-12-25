@@ -1,0 +1,96 @@
+Version 10.0: visual refresh only; API contracts and gameplay endpoints remain unchanged.
+
+FOOTBALL QUIZ PRO — API GUIDE (8.0)
+==================================
+
+Public
+GET  /api/health       API health, version and active storage mode
+GET  /api/questions    Admin-added questions for the game
+GET  /api/leaderboard  Top 50 users who explicitly opted into public display
+POST /api/register     {"name":"Player","email":"a@example.com","password":"10-to-128-chars"}
+POST /api/login        {"email":"a@example.com","password":"..."}
+POST /api/logout       Clears current session cookie
+GET  /api/me           Current account or {"user":null}
+
+Authenticated
+GET  /api/progress     Returns the current account's progress record
+PUT  /api/progress     {"progress":{...}} (20 KB maximum)
+
+Admin only
+GET    /api/admin/overview
+GET    /api/admin/questions
+POST   /api/admin/questions
+       {"question":"...","options":["A","B","C","D"],"answer":0,"category":"تاريخ","difficulty":"متوسط"}
+DELETE /api/admin/questions/:id
+
+PostgreSQL
+- Set DATABASE_URL to activate PostgreSQL persistence.
+- The app creates fqp_state automatically and imports existing local JSON state on first DB initialization when available.
+- One application instance only with this MVP JSONB adapter.
+- Without DATABASE_URL, local JSON development storage is used.
+
+Security notes
+- Passwords are hashed with Node.js scrypt; session cookies are HttpOnly and SameSite=Lax.
+- Set NODE_ENV=production behind HTTPS for Secure cookies.
+- Sessions are currently in-memory and reset on server restart.
+- Leaderboard participation is opt-in. Points come only from completed server-verified rounds; this is not a complete anti-cheat guarantee.
+- Origin checks and baseline rate limiting are present. Persistent sessions, account recovery/deletion/export, backups and security review are still required before public launch.
+- No payment or advertising endpoints are provided.
+
+
+Version 4.2 admin bootstrap: run `npm run admin:create` to create the first administrator interactively. No default credentials are shipped. Registration endpoint `/api/register` returns 201 on success, 409 for an existing/in-progress email, 400 for invalid fields, and 429 when rate limited.
+
+
+=== الإصدار 5.1: جولات محسوبة على الخادم (API تجريبي) ===
+
+POST /api/secure-round/start
+- يتطلب تسجيل الدخول. يبدأ جولة من أسئلة لوحة الإدارة، ويرسل السؤال والاختيارات فقط دون الإجابة الصحيحة.
+- يعيد attemptId وبيانات السؤال الأول.
+
+POST /api/secure-round/answer
+- يتطلب تسجيل الدخول. body: {"attemptId":"...","questionId":"...","answerIndex":0}
+- answerIndex من 0 إلى 3، أو -1 لانتهاء الوقت. الخادم يقارن الإجابة ويحسب النقاط ولا يقبل نقاطاً مرسلة من العميل.
+- يتحقق من معرف السؤال لمنع إعادة إرسال إجابة سؤال سابق. يعيد نتيجة الإجابة والإجابة الصحيحة بعد التسليم فقط، ثم السؤال التالي دون مفتاح إجابته.
+
+POST /api/secure-round/finish
+- يتطلب تسجيل الدخول. body: {"attemptId":"..."}
+- لا يقبل إنهاء الجولة قبل الإجابة عن جميع الأسئلة. يعيد نتيجة موثقة من حساب الخادم.
+
+قيود الجولات: الجولات النشطة محفوظة في ذاكرة الخادم وتُمسح عند إعادة تشغيله؛ لا تستخدمها لجوائز أو مسابقات مالية.
+
+
+7.0 secure-round flow
+1) POST /api/secure-round/start (authenticated): returns attemptId, total, and the first question without its answer.
+2) POST /api/secure-round/answer (authenticated): body contains attemptId, questionId, and answerIndex (-1 means timeout). The server validates the active question, deadline, and answer.
+3) POST /api/secure-round/finish (authenticated): returns the verified total, correct count, points, accuracy, and duration.
+Public GET /api/questions no longer exposes answer keys. Active rounds are in memory and are cleared on server restart.
+
+
+7.0 notes
+- The built-in 500-question bank is seeded in data/questions.json and can be used immediately by server rounds.
+- Public GET /api/questions omits answer keys.
+- The new mobile UI button requires a signed-in account.
+- Server round runtime was tested in local-JSON mode; hosted PostgreSQL/browser/mobile QA remains outstanding.
+
+7.0 verified results
+- Completed secure-round results are persisted in secure-results.json (local JSON) or PostgreSQL state.
+- GET /api/leaderboard aggregates only verified secure-round points for users who opted in.
+- GET /api/profile/verified (authenticated) returns verified round counts, points, accuracy and recent results.
+
+
+Version 8.0: active rounds can be explicitly abandoned, expire after 15 minutes without activity, and are removed when the player logs out. Only one active round per account is retained; malformed password records are rejected safely.
+
+
+إدارة الجولات (8.0): POST /api/secure-round/abandon مع {"attemptId":"..."} لإنهاء محاولة نشطة دون احتساب نتيجة. الجولات المهجورة تنظف تلقائياً بعد 15 دقيقة من آخر نشاط، وتُلغى جولات المستخدم عند تسجيل الخروج.
+
+
+FRIEND ROOMS (9.0; unchanged in 10.0)
+POST /api/rooms/create — authenticated; returns a 6-character room code.
+POST /api/rooms/join — authenticated JSON {"code":"ABC123"}.
+POST /api/rooms/:code/start — host only; requires at least 2 players.
+GET /api/rooms/:code/state — authenticated room state for a member.
+POST /api/rooms/:code/answer — JSON {"questionId":"...","answerIndex":0..3}; one answer per player per question.
+Rooms support up to 8 players, 10 questions, and a 45-second per-question timeout. State is in-memory and is lost on restart.
+\nCommercial note (11.0): no checkout, subscription API, ad SDK or paid entitlement endpoint is implemented. The Pro interest control is stored only in this browser localStorage. Do not treat it as a lead, order or payment.\n
+
+11.1 ADS: Web AdSense placements are configured in ads-config.js. They are disabled by default and make no requests without valid publisher and slot IDs. Native Android AdMob SDK is not included in this PWA project.

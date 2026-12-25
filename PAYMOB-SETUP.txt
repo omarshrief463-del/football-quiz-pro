@@ -1,0 +1,41 @@
+Football Quiz Pro — Paymob setup (Egypt)
+========================================
+
+This build adds server-side Paymob Intention API checkout creation and an HMAC-SHA512
+transaction callback. Paid membership is activated only after a verified callback
+matches a pending order, amount, currency and successful transaction status.
+
+1. Create/verify your Paymob merchant account and complete business verification.
+2. From Paymob Dashboard > Settings / API Keys, obtain the Secret Key, Public Key
+   and HMAC Secret. Obtain the card Integration ID for the same test/live mode.
+3. Set these environment variables on the Node hosting service (never in browser code):
+   PAYMOB_BASE_URL=https://accept.paymob.com
+   PAYMOB_SECRET_KEY=...
+   PAYMOB_PUBLIC_KEY=...
+   PAYMOB_HMAC_SECRET=...
+   PAYMOB_INTEGRATION_ID=...
+   APP_URL=https://YOUR-REAL-HTTPS-DOMAIN
+4. Deploy. Configure the Paymob transaction notification callback to:
+   https://YOUR-REAL-HTTPS-DOMAIN/api/paymob/webhook
+   The app also sends this notification_url when creating an Intention.
+5. Sign in and POST /api/membership/checkout with JSON:
+   {"plan":"pro","period":"monthly","phone":"+201xxxxxxxxx"}
+   Include the authenticated session cookie. The response contains checkoutUrl;
+   redirect the customer to that Paymob-hosted checkout page.
+6. Test with Paymob test credentials first. Only switch to live credentials after
+   callback delivery, HMAC verification, amount matching, renewals and failure cases
+   have been verified.
+
+Important limitations:
+- This is one-time monthly/annual purchase checkout, not automatic recurring billing.
+  Renewal requires a new checkout. Do not advertise auto-renewal.
+- The current payment store is a local JSON file; use a persistent disk and one
+  application instance. Before scaling or using production volume, migrate payment
+  orders and unique provider event IDs into PostgreSQL tables with transactional
+  uniqueness/locking.
+- The payment webhook HMAC uses the documented transaction processed callback fields.
+  Validate actual callback payloads for every enabled payment method in Paymob's
+  test environment before enabling wallets/kiosk.
+- Family checkout price is configured, but family member seats/sharing are not implemented.
+- No live payment can be accepted until merchant credentials and a public HTTPS domain
+  are configured. Never paste secret keys into chat or commit them to Git.
