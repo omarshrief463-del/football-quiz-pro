@@ -1,3 +1,9 @@
+Football Quiz Pro 19.0.0 — Weekly Cup
+
+NEW: Added a weekly cup challenge: 30 correct answers per local week grants 250 bonus points once. Progress is stored with the existing player progress and sync flow.
+
+Preserves existing Google OAuth, Paymob, AdSense, accounts, game modes, and existing files/configuration.
+
 Football Quiz Pro v18.2.1 — FOOTER VERSION SYNC FIX
 FIX: Visible footer, package metadata, and API health version now match at 18.2.1.
 FIX: Manual update checker and Service Worker registration use build 18.2.1.
