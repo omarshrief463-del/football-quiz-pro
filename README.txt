@@ -1,3 +1,14 @@
+FOOTBALL QUIZ PRO — RELEASE 16.2.1
+
+NEW — FAIR SPEED CHALLENGE
+- NEW: Clear in-round indicator that speed challenge runs with all assists locked.
+- Fixed: Hide all three lifeline controls (remove two answers, change question, +15 seconds) during speed challenge.
+- Fixed: Block lifeline click handlers in speed challenge and verified rounds, not just visually disable the main hint button.
+- Cleanup: Removed NEW labels from features introduced in earlier releases; NEW is reserved for this release's addition.
+- Service worker shell cache advanced to v46 for update delivery.
+
+Preserved: speed challenge, tournament map, penalty shootout, daily challenge, mistake review, 500-question bank, 20 stages, accounts, friend rooms, verified rounds, admin panel, SEO, AdSense configuration and PWA update flow.
+
 FOOTBALL QUIZ PRO — RELEASE 16.2.0
 
 NEW — SPEED CHALLENGE

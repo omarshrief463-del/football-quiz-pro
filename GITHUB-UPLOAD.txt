@@ -1,3 +1,7 @@
+Football Quiz Pro 16.2.1 — Speed Challenge Lifeline Lock Fix
+
+Upload the contents of the Football-Quiz-Pro folder to the existing deployment repository.
+
 Football Quiz Pro 16.2.0 — Speed Challenge NEW
 
 Football Quiz Pro 16.1.0 — SEO metadata, structured data and FAQ update

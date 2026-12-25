@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "16.2.0",
+  "version": "16.2.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 16.2.0: new 10-question speed challenge mode",
+  "description": "Football Quiz Pro 16.2.1: speed challenge lifeline lock and UI cleanup",
   "dependencies": {
     "pg": "^8.16.3"
   }
