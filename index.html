@@ -305,6 +305,30 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 @media(max-width:520px){.commercial-panel .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.commercial-panel .plan{padding:10px}.commercial-panel .plan-tag{font-size:9px;padding:3px 8px}.commercial-panel .plan p{font-size:11px}.commercial-panel .membership-period{gap:5px}.commercial-panel .membership-period .btn{font-size:10px;padding:7px 3px;min-height:38px}.commercial-panel .admin-note{padding:10px;font-size:12px}}
 @media(max-width:350px){.commercial-panel .admin-grid{grid-template-columns:1fr}.commercial-panel .membership-period .btn{font-size:11px}}
 </style>
+<style id="fqp-v21-02-brand-menu">
+:root{--fqp-gold:#ffc85b;--fqp-cyan:#4bd7ef}
+body{background:radial-gradient(ellipse at 50% -16%,#203d70 0,transparent 44%),radial-gradient(ellipse at 100% 70%,#0c3446 0,transparent 32%),#080e1d}
+.top{border:1px solid #344a72!important;background:linear-gradient(110deg,#111d35f2,#0c1529f2)!important;border-radius:22px!important;box-shadow:0 12px 34px #0005}
+.brand-mark{width:58px!important;height:58px!important;object-fit:cover;border-radius:17px!important;border:1px solid #ffc85b88;box-shadow:0 0 20px #ffc85b25}
+.brand b{color:#ffd36b!important}.brand-ar{color:#a9dff0!important}
+.hero{border:1px solid #45638e!important;background:linear-gradient(130deg,#172d50ed,#101a31ed)!important;box-shadow:0 18px 42px #0005}
+.hero .eyebrow{color:#65e4ef!important}
+#home>.toolbar.open{border-color:#45658f;background:linear-gradient(145deg,#111e38f7,#0a1428f7);box-shadow:0 20px 48px #0007}
+.account-menu-head{border-bottom-color:#ffffff20}
+.account-menu-mark{background:linear-gradient(145deg,#ffc85b2b,#4bd7ef1c);border-color:#ffc85b66;color:#ffe3a1}
+.account-menu-search{display:flex;align-items:center;gap:9px;margin:12px 0;padding:0 12px;min-height:46px;border:1px solid #3a527b;border-radius:13px;background:#081326;color:#9eb7d7}
+.account-menu-search>span{font-size:23px;line-height:1;color:#6ce1ed}
+.account-menu-search input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#f5f8ff;font:inherit;font-size:12px}
+.account-menu-search input::placeholder{color:#8093b3}
+.account-menu-search kbd{font:700 10px inherit;color:#9fb6d6;border:1px solid #344b70;border-radius:6px;padding:3px 6px}
+.account-quick .btn{border-color:#526c98;background:linear-gradient(135deg,#243b60,#172844)}
+.account-group{background:linear-gradient(145deg,#ffffff09,#ffffff03);border-color:#344a70;transition:border-color .2s,transform .2s}
+.account-group h4{color:#e5edff}
+.account-group .btn{background:#14233d;border-color:#344d73}
+.account-group .btn:focus-visible,.account-quick .btn:focus-visible,.account-menu-search:focus-within{outline:2px solid #64e5f0;outline-offset:2px}
+.account-group[hidden],.account-quick [hidden]{display:none!important}
+@media(max-width:520px){.brand-mark{width:50px!important;height:50px!important}.account-menu-search{min-height:44px}.account-menu-search input{font-size:11px}}
+</style>
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><img class="brand-mark" src="logo.svg" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
@@ -356,13 +380,14 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="fqp-ad-wrap" id="adStagesWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="stages"></div></div>
 <h2>رحلة البطولات · اختر مرحلتك</h2><div id="stages"></div><h2>العب على مزاجك · التصنيفات</h2><div class="categories" id="categories"></div>
 <div class="toolbar" aria-label="قائمة حسابي">
-<div class="account-menu-head"><div><span class="account-menu-kicker">مساحتك الشخصية</span><h3>حسابي وأدوات اللاعب</h3><p>كل اختصاراتك مرتبة في مكان واحد.</p></div><span class="account-menu-mark">👤</span></div>
+<div class="account-menu-head"><div><span class="account-menu-kicker">مساحتك الشخصية</span><h3>مركز اللاعب</h3><p>اختصاراتك ومتابعة تقدمك في مكان واحد.</p></div><span class="account-menu-mark">⚽</span></div>
+<label class="account-menu-search"><span aria-hidden="true">⌕</span><input id="accountMenuSearch" type="search" placeholder="ابحث عن غرفة، إنجاز، إعداد..." autocomplete="off" aria-label="ابحث في قائمة اللاعب"><kbd>بحث</kbd></label>
 <div class="account-quick"><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="tournamentsBtn">🏆 بطولات الأصدقاء</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button></div>
 <div class="account-menu-groups">
-<section class="account-group"><h4>🎮 اللعب والتحديات</h4><div class="account-group-grid"><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button></div></section>
-<section class="account-group"><h4>📈 تقدمي وإنجازاتي</h4><div class="account-group-grid"><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button></div></section>
-<section class="account-group"><h4>🎁 المكافآت والمتجر</h4><div class="account-group-grid"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button></div></section>
-<section class="account-group"><h4>⚙️ الحساب والتطبيق</h4><div class="account-group-grid"><button class="btn secondary" id="fqpChangelogAccountBtn" type="button">🆕 سجل التحديثات</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="settingsBtn">⚙️ إعدادات التطبيق</button><button class="btn secondary" id="fqpManualUpdateBtn" type="button">🚀 تحديث الآن</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button></div></section>
+<section class="account-group"><h4>🎮 ساحة اللعب</h4><div class="account-group-grid"><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button></div></section>
+<section class="account-group"><h4>📈 ملفي وتقدمي</h4><div class="account-group-grid"><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button></div></section>
+<section class="account-group"><h4>🎁 المكافآت</h4><div class="account-group-grid"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button></div></section>
+<section class="account-group"><h4>⚙️ أدوات التطبيق</h4><div class="account-group-grid"><button class="btn secondary" id="fqpChangelogAccountBtn" type="button">🆕 سجل التحديثات</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="settingsBtn">⚙️ إعدادات التطبيق</button><button class="btn secondary" id="fqpManualUpdateBtn" type="button">🚀 تحديث الآن</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button></div></section>
 </div>
 <button class="btn secondary account-reset" id="resetBtn" data-danger>إعادة ضبط التقدم</button>
 </div>
@@ -374,7 +399,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v21.0.1 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v21.0.2 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -776,7 +801,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='21.0.1';
+    const APP_UI_VERSION='21.0.2';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -798,7 +823,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.1',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.2',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -833,7 +858,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.1',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.2',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1019,6 +1044,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
+   {version:'21.0.2',date:'تحديث الواجهة',tag:'NEW',title:'هوية بصرية جديدة وقائمة لاعب أكثر تنظيمًا',items:['تصميم شعار جديد أصلي بصيغة SVG وأيقونات تطبيق متناسقة.','إعادة ترتيب قائمة اللاعب إلى مجموعات أوضح مع بحث سريع عن الاختصارات.','تحسين المسافات والحدود وحالات التركيز لتسهيل الاستخدام على الهاتف.','الحفاظ على الحسابات والتقدم وغرف الأصدقاء والدفع والإعلانات دون تغيير إعداداتها.']},
    {version:'21.0.1',date:'تحديث توحيد',tag:'FIX',title:'توحيد الإصدار والتحقق من بنك الأسئلة',items:['توحيد رقم الإصدار الظاهر في واجهة التطبيق مع الخادم وبيانات الحزمة.','إظهار رقم الإصدار 21.0.1 في تذييل الموقع وسجل التحديثات.','الحفاظ على بنك المراحل المحلي: 500 سؤال موزعة على 20 مرحلة.','الحفاظ على بنك الخادم: 550 سؤالاً لغرف الأصدقاء والجولات التي تستخدم بيانات الخادم.']},
    {version:'20.0.0',date:'آخر تحديث',tag:'NEW',title:'بطولات الأصدقاء بنظام خروج المغلوب',items:['إنشاء بطولة خاصة من 4 أو 8 لاعبين بكود دعوة.','قرعة تلقائية ومباريات server-authoritative حتى النهائي.','أسئلة ونتائج لكل مواجهة، وجدول أدوار وإعلان البطل.','كسر التعادل بعدد الإجابات الصحيحة ثم قرعة عادلة عند استمرار التعادل.']},
    {version:'19.0.0',date:'سابقاً',tag:'NEW',title:'كأس الأسبوع ونظام المنافسة',items:['إضافة كأس أسبوعي يتجدد تلقائياً كل أسبوع بهدف 30 إجابة صحيحة.','منح 250 نقطة إضافية مرة واحدة عند إكمال كأس الأسبوع.','ربط تقدم الكأس ببيانات تقدم اللاعب ومزامنتها مع الحساب.']},
@@ -1241,4 +1267,16 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
 })();
 </script>
 
+<script id="fqp-v21-02-menu-search">
+(()=>{const field=document.getElementById('accountMenuSearch');if(!field)return;
+ const groups=[...document.querySelectorAll('.account-menu-groups .account-group')];
+ const quick=[...document.querySelectorAll('.account-quick button')];
+ const norm=s=>(s||'').toLocaleLowerCase('ar').replace(/[إأآ]/g,'ا').trim();
+ const filter=()=>{const q=norm(field.value);groups.forEach(g=>{let visible=0;g.querySelectorAll('button').forEach(b=>{const match=!q||norm(b.textContent+' '+b.getAttribute('aria-label')).includes(q);b.hidden=!match;if(match)visible++;});g.hidden=visible===0;});
+ quick.forEach(b=>{b.hidden=!!q&&!norm(b.textContent).includes(q);});
+ };
+ field.addEventListener('input',filter);
+ field.addEventListener('keydown',e=>{if(e.key==='Escape'){field.value='';filter();field.blur();}});
+})();
+</script>
 </body></html>

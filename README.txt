@@ -1,3 +1,10 @@
+Football Quiz Pro 21.0.2 — NEW BRAND & PLAYER MENU
+
+NEW: Original Football Quiz Pro shield/football logo in SVG and matching 180/192/512 PNG app icons.
+NEW: Cleaner player menu headings and a live search field that filters existing shortcuts without changing their actions.
+UI: Refreshed dark stadium-inspired colors, gold/cyan accents, card borders, and keyboard focus states.
+SAFE: Existing account, game, progress, Google login, Paymob, AdSense, database, admin, and room logic/configuration retained.
+
 Football Quiz Pro 21.0.1 — VERSION ALIGNMENT & QUESTION BANK VALIDATION
 
 FIX: Unified the current release number across package.json, manifest.webmanifest, the visible site footer, the in-app release history, and the API version source.
