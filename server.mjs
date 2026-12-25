@@ -360,7 +360,7 @@ const server = http.createServer(async (req, res) => {
       const now = Date.now();
       const memberships = purchases.filter(o => o.status === 'paid' && o.kind === 'membership').map(o => ({...o, expiresAt: o.expiresAt || new Date(new Date(o.paidAt).getTime() + (o.duration === 'annual' ? 365 : 30)*86400000).toISOString()}));
       const active = memberships.filter(o => Date.parse(o.expiresAt) > now).sort((a,b) => Date.parse(b.expiresAt)-Date.parse(a.expiresAt))[0];
-      return json(res,200,{membership:active?{plan:active.itemId,status:'active',expiresAt:active.expiresAt}:{plan:'free',status:'free',expiresAt:null},purchases:purchases.map(o=>({itemId:o.itemId,name:o.name,amount:o.amount,status:o.status,createdAt:o.createdAt,paidAt:o.paidAt||null}))});
+      const wallet=economyAccount(user.id); return json(res,200,{membership:active?{plan:active.itemId,status:'active',expiresAt:active.expiresAt}:{plan:'free',status:'free',expiresAt:null},wallet:{coins:wallet.coins,hints:wallet.hints},purchases:purchases.map(o=>({itemId:o.itemId,name:o.name,kind:o.kind,quantity:o.quantity,amount:o.amount,status:o.status,createdAt:o.createdAt,paidAt:o.paidAt||null,grantedAt:o.grantedAt||null}))});
     }
     if (req.method === 'POST' && route === '/api/membership/checkout') {
       if (!requireAuth(user,res)) return;
