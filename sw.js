@@ -1,4 +1,4 @@
-const CACHE='fqp-shell-v53';
+const CACHE='fqp-shell-v54';
 const FILES=['./index.html','./manifest.webmanifest','./logo.svg','./icon-180.png','./icon-192.png','./icon-512.png','./ads-config.js','./ads.js','./v16.js'];
 
 self.addEventListener('install', event=>{
@@ -31,7 +31,8 @@ self.addEventListener('fetch', event=>{
   if(request.mode==='navigate' || url.pathname.endsWith('/index.html')){
     event.respondWith((async()=>{
       try{
-        const response=await fetch(request);
+        const networkRequest=new Request(request,{cache:'no-store'});
+        const response=await fetch(networkRequest);
         if(response.ok){const cache=await caches.open(CACHE); await cache.put('./index.html',response.clone());}
         return response;
       }catch(error){

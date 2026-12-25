@@ -344,7 +344,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v17.2.1 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v18.0.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -705,7 +705,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='17.2.1';
+    const APP_UI_VERSION='18.0.0';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -719,50 +719,50 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
       location.replace(url.toString());
     };
     window.fqpManualUpdateCheck=async()=>{
-      if(!('serviceWorker' in navigator)){setUpdateStatus('جاري تحديث الصفحة...');hardRefresh();return;}
-      updateButton&&(updateButton.disabled=true);
-      setUpdateStatus('جاري الاتصال بالخادم وفحص ملفات التحديث...');
+      if(updateButton)updateButton.disabled=true;
+      setUpdateStatus('جاري فحص إصدار الخادم وتحميل التحديث...');
       try{
-        registration=registration||await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('./sw.js');
+        const response=await fetch('./api/health?fqp_check='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
+        if(!response.ok)throw new Error('health_check_failed');
+        const info=await response.json();
+        const serverVersion=String(info.version||'');
+        registration=registration||await navigator.serviceWorker.getRegistration();
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=18.0.0',{updateViaCache:'none'});
         await registration.update();
-        let serverVersion='';
-        try{
-          const response=await fetch('./api/health?check='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
-          if(response.ok){const info=await response.json();serverVersion=String(info.version||'');}
-        }catch{}
         if(registration.waiting){
-          setUpdateStatus('تم تنزيل تحديث جديد'+(serverVersion?' · الإصدار '+serverVersion:'')+'، جاري تطبيقه...');
+          setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
           registration.waiting.postMessage({type:'SKIP_WAITING'});
           return;
         }
         if(registration.installing){
-          setUpdateStatus('تم العثور على تحديث. جاري تجهيزه، انتظر لحظات...');
           const worker=registration.installing;
-          worker.addEventListener('statechange',()=>{
-            if(worker.state==='installed' && registration.waiting){
-              setUpdateStatus('تم تجهيز التحديث، جاري تطبيقه...');
-              registration.waiting.postMessage({type:'SKIP_WAITING'});
-            }
+          setUpdateStatus('تم العثور على تحديث، جاري تنزيل ملفاته...');
+          await new Promise(resolve=>{
+            const timer=setTimeout(resolve,15000);
+            worker.addEventListener('statechange',()=>{
+              if(worker.state==='installed'||worker.state==='activated'||worker.state==='redundant'){
+                clearTimeout(timer);resolve();
+              }
+            });
           });
-          return;
+          if(registration.waiting){registration.waiting.postMessage({type:'SKIP_WAITING'});return;}
         }
         if(serverVersion && serverVersion!==APP_UI_VERSION){
-          setUpdateStatus('الخادم لديه الإصدار '+serverVersion+' والتطبيق يعرض '+APP_UI_VERSION+'؛ جاري تحديث الصفحة...');
+          setUpdateStatus('الخادم على '+serverVersion+'؛ جاري تجاوز النسخة القديمة وإعادة تحميل التطبيق...');
+          // Navigation requests are network-first in sw.js; the unique URL bypasses stale document caches.
           hardRefresh();
           return;
         }
-        setUpdateStatus('لم يظهر إصدار أحدث. جاري تحديث الصفحة للتأكد من تحميل آخر نسخة...');
-        hardRefresh();
+        setUpdateStatus('أنت بالفعل على أحدث إصدار ('+(serverVersion||APP_UI_VERSION)+').');
       }catch(error){
-        setUpdateStatus('تعذر فحص التحديث الآن. سنحاول تحميل الصفحة من الخادم مباشرة...');
-        setTimeout(hardRefresh,700);
+        setUpdateStatus('تعذر فحص التحديث. تأكد من الإنترنت ثم حاول مرة أخرى.');
       }finally{
-        setTimeout(()=>{if(updateButton)updateButton.disabled=false;},1200);
+        setTimeout(()=>{if(updateButton)updateButton.disabled=false;},1800);
       }
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=18.0.0',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
