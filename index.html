@@ -329,9 +329,76 @@ body{background:radial-gradient(ellipse at 50% -16%,#203d70 0,transparent 44%),r
 .account-group[hidden],.account-quick [hidden]{display:none!important}
 @media(max-width:520px){.brand-mark{width:50px!important;height:50px!important}.account-menu-search{min-height:44px}.account-menu-search input{font-size:11px}}
 </style>
+
+<style id="fqp-v21-03-visual-redesign">
+:root{--bg:#080d19;--panel:#111b2e;--panel2:#172640;--line:#293c5b;--green:#43d9ca;--gold:#f4c66d;--muted:#9aaac2;--white:#f4f7fc}
+html{background:#080d19}
+body{background:radial-gradient(ellipse at 85% 8%,#12334255,transparent 35%),linear-gradient(180deg,#0b1221 0%,#080d19 60%,#0b1424 100%)!important}
+.app{max-width:860px;padding:14px 16px 112px!important}
+.top{position:relative;align-items:center!important;gap:12px;padding:12px 15px!important;margin:8px 0 16px!important;border:1px solid #263b5b!important;border-radius:18px!important;background:#101b2ef2!important;box-shadow:0 8px 22px #0003!important}
+.brand{gap:11px!important;font-size:15px!important;letter-spacing:.7px}
+.brand-mark{width:48px!important;height:48px!important;border-radius:13px!important;object-fit:contain!important;background:#0c1729;padding:2px;border:1px solid #c9a65d88!important;box-shadow:none!important}
+.brand b{color:#f2c96f!important}
+.brand-ar{font-size:11px!important;color:#a9c9d4!important;margin-top:3px}
+.sound-toggle{min-height:40px!important;padding:8px 12px!important;border-radius:12px!important;font-size:12px!important}
+#home{display:flex;flex-direction:column;gap:16px}
+.hero{min-height:0!important;display:block!important;padding:24px 22px!important;border-radius:20px!important;border:1px solid #304d70!important;background:linear-gradient(120deg,#142b43 0%,#14233b 58%,#12323b 100%)!important;box-shadow:0 12px 28px #0004!important;animation:none!important}
+.hero:before{width:190px!important;height:190px!important;inset:auto -65px -105px auto!important;border-color:#7bd9dc20!important;box-shadow:0 0 0 22px #7bd9dc08,0 0 0 48px #7bd9dc05!important}
+.hero:after{font-size:88px!important;opacity:.055!important;left:8px!important;bottom:-24px!important}
+.eyebrow{display:inline-flex;align-items:center;padding:7px 11px;border-radius:9px;background:#46d7cc18;color:#61e1d8!important;border:1px solid #46d7cc44;font-size:12px!important}
+.hero h1{font-size:clamp(27px,6vw,39px)!important;line-height:1.35!important;margin:14px 0 8px!important;max-width:650px}
+.hero p{font-size:14px!important;line-height:1.9!important;color:#b8c7d9!important;max-width:620px;margin-bottom:17px!important}
+.hero-actions{margin:0!important}
+.hero-actions .btn{min-width:190px;min-height:56px!important;border-radius:13px!important;background:linear-gradient(105deg,#43d9ca,#39bfc5)!important;color:#071827!important;font-size:19px!important;font-weight:900!important;box-shadow:0 5px 0 #167f8c!important}
+.hero-sub{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:18px!important}
+.hero-sub .btn{min-height:43px!important;padding:9px 12px!important;border-radius:11px!important;font-size:12px!important;background:#111f35!important;border:1px solid #354b6b!important;box-shadow:none!important}
+.hero-sub .btn:last-child{border-color:#328e8c!important;color:#7be3d7!important}
+#categories{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:0!important}
+#categories .cat{min-height:82px!important;padding:13px!important;gap:11px!important;border-radius:15px!important;border:1px solid #293e60!important;background:linear-gradient(145deg,#172641,#111c30)!important;box-shadow:0 5px 14px #0002!important}
+#categories .cat:last-child:nth-child(odd){grid-column:1/-1}
+#categories .cat .emoji{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#253a57;font-size:22px!important}
+#categories .cat b{font-size:13px!important;line-height:1.5}
+#categories .cat small{font-size:10px!important;line-height:1.7;color:#9eafc8!important}
+#categories .cat.active{background:#163b42!important;border-color:#48d8c9!important}
+.section-title,h2{letter-spacing:0!important}
+.tabbar{background:#101b2ff2!important;border-top:1px solid #2b3d5b!important;box-shadow:0 -8px 24px #0004!important;backdrop-filter:blur(16px)}
+.tabbar button{border-radius:13px!important;color:#a8b6cc!important;min-height:64px!important;font-size:12px!important}
+.tabbar button[aria-current="true"]{background:#1b2c45!important;color:#65dfd2!important;box-shadow:inset 0 0 0 1px #45607c!important}
+.tabbar button span{font-size:22px!important;margin-bottom:3px}
+.account-menu-head{padding:4px 2px 12px!important}
+.account-menu-head h3{font-size:18px!important}
+.account-menu-search{border-radius:11px!important;background:#0d1729!important}
+.account-group{border-radius:13px!important;background:#111e32!important}
+.account-group .btn{border-radius:10px!important}
+button,.cat{ -webkit-tap-highlight-color:transparent}
+button:focus-visible,.cat:focus-visible{outline:2px solid #5de2d6!important;outline-offset:2px}
+@media(max-width:520px){
+ .app{padding:10px 12px 108px!important}
+ .top{padding:10px 12px!important;border-radius:15px!important;margin-bottom:13px!important}
+ .brand{font-size:13px!important}
+ .brand-mark{width:43px!important;height:43px!important}
+ .sound-toggle{font-size:10px!important;padding:7px 9px!important}
+ .hero{padding:21px 17px!important;border-radius:17px!important}
+ .hero h1{font-size:29px!important;margin-top:12px!important}
+ .hero p{font-size:13px!important;margin-bottom:15px!important}
+ .hero-actions .btn{width:100%;min-height:54px!important;font-size:18px!important}
+ .hero-sub{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .hero-sub .btn{justify-content:center!important;min-width:0!important;padding:8px 5px!important;font-size:11px!important}
+ .hero-sub .btn:last-child{grid-column:1/-1}
+ #categories{gap:9px!important}
+ #categories .cat{min-height:76px!important;padding:10px!important;gap:8px!important}
+ #categories .cat .emoji{width:36px;height:36px;flex-basis:36px;font-size:19px!important}
+ #categories .cat b{font-size:12px!important}
+ #categories .cat small{font-size:9px!important}
+ .tabbar{padding:5px 7px max(7px,env(safe-area-inset-bottom))!important}
+ .tabbar button{min-height:57px!important;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+
 </head>
 <body><main class="app">
-<header class="top"><div class="brand"><img class="brand-mark" src="logo.svg" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
+<header class="top"><div class="brand"><img class="brand-mark" src="logo.svg?v=21.0.3" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
 <section id="home">
 <div class="hero"><div class="eyebrow">تحدّى معلوماتك الكروية</div><h1>هل أنت أسطورة الكرة؟</h1><p>500 سؤال كروي، 20 مرحلة تصاعدية، وتحديات تختبر ذاكرتك وفهمك للعبة.</p><div class="hero-actions"><button class="btn" id="quickStart">ابدأ اللعب <span aria-hidden="true">←</span></button></div><div class="hero-sub"><button class="btn secondary" type="button" data-go="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" type="button" data-go="friendRoomsBtn">👥 العب مع أصدقائك</button><button class="btn secondary" type="button" id="blitzStart">⚡ تحدي السرعة</button></div></div>
 <section class="seo-guide" aria-labelledby="seo-guide-title">
@@ -399,7 +466,7 @@ body{background:radial-gradient(ellipse at 50% -16%,#203d70 0,transparent 44%),r
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v21.0.2 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v21.0.3 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -801,7 +868,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='21.0.2';
+    const APP_UI_VERSION='21.0.3';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -823,7 +890,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.2',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.3',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -858,7 +925,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.2',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.3',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1044,6 +1111,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
+   {version:'21.0.3',date:'إعادة تصميم الواجهة',tag:'NEW',title:'واجهة رئيسية أنظف وتجربة موبايل أفضل',items:['إعادة تصميم بطاقة البداية والأزرار بشكل أبسط وأقل ازدحاماً.','تحديث بطاقات التصنيفات لتكون أوضح وأكثر اتزاناً على الهاتف.','توحيد شكل الشريط العلوي والتنقل السفلي وتقليل الزوايا والظلال الثقيلة.','تحديث تحميل الشعار لمنع ظهور النسخة القديمة من الذاكرة المؤقتة.']},
    {version:'21.0.2',date:'تحديث الواجهة',tag:'NEW',title:'هوية بصرية جديدة وقائمة لاعب أكثر تنظيمًا',items:['تصميم شعار جديد أصلي بصيغة SVG وأيقونات تطبيق متناسقة.','إعادة ترتيب قائمة اللاعب إلى مجموعات أوضح مع بحث سريع عن الاختصارات.','تحسين المسافات والحدود وحالات التركيز لتسهيل الاستخدام على الهاتف.','الحفاظ على الحسابات والتقدم وغرف الأصدقاء والدفع والإعلانات دون تغيير إعداداتها.']},
    {version:'21.0.1',date:'تحديث توحيد',tag:'FIX',title:'توحيد الإصدار والتحقق من بنك الأسئلة',items:['توحيد رقم الإصدار الظاهر في واجهة التطبيق مع الخادم وبيانات الحزمة.','إظهار رقم الإصدار 21.0.1 في تذييل الموقع وسجل التحديثات.','الحفاظ على بنك المراحل المحلي: 500 سؤال موزعة على 20 مرحلة.','الحفاظ على بنك الخادم: 550 سؤالاً لغرف الأصدقاء والجولات التي تستخدم بيانات الخادم.']},
    {version:'20.0.0',date:'آخر تحديث',tag:'NEW',title:'بطولات الأصدقاء بنظام خروج المغلوب',items:['إنشاء بطولة خاصة من 4 أو 8 لاعبين بكود دعوة.','قرعة تلقائية ومباريات server-authoritative حتى النهائي.','أسئلة ونتائج لكل مواجهة، وجدول أدوار وإعلان البطل.','كسر التعادل بعدد الإجابات الصحيحة ثم قرعة عادلة عند استمرار التعادل.']},

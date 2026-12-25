@@ -1,3 +1,10 @@
+Football Quiz Pro 21.0.3 — MOBILE VISUAL REDESIGN
+
+UI: Reworked the home hero into a compact, clearer layout with a high-contrast primary action.
+UI: Refined category cards, spacing, typography, top header, and bottom navigation for small screens.
+UI: Added a fresh asset cache-busting version for the brand logo and app icons.
+SAFE: Existing application actions, IDs, game data, account flows, payment integrations, ads configuration, and database schema retained.
+
 Football Quiz Pro 21.0.2 — NEW BRAND & PLAYER MENU
 
 NEW: Original Football Quiz Pro shield/football logo in SVG and matching 180/192/512 PNG app icons.
