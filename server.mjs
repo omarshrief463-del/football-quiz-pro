@@ -324,9 +324,10 @@ const server = http.createServer(async (req, res) => {
       const receivedHmac = url.searchParams.get('hmac') || payload?.hmac;
       if (!obj || !validPaymobHmac(obj, receivedHmac)) return json(res, 403, { error: 'توقيع إشعار الدفع غير صالح' });
       if (obj.success !== true || obj.pending !== false || obj.error_occured === true || obj.is_voided === true || obj.is_refunded === true) return json(res, 200, { received: true, accepted: false });
-      const orderId = String(obj.order?.id ?? '');
-      const merchantRef = String(obj.order?.merchant_order_id ?? obj.order?.special_reference ?? obj.special_reference ?? '');
-      const order = Object.values(paymentStore.orders).find(o => o && (o.reference === merchantRef || o.paymobOrderId === orderId || (orderId && String(o.paymobOrderId) === orderId)));
+      const orderId = String(obj.order?.id ?? obj.payment_key_claims?.order_id ?? obj.order_id ?? '');
+      const merchantRef = String(obj.order?.merchant_order_id ?? obj.order?.special_reference ?? obj.merchant_order_id ?? obj.special_reference ?? obj.payment_key_claims?.extra?.merchant_order_id ?? '');
+      const intentionId = String(obj.payment_key_claims?.intention_id ?? obj.intention_id ?? '');
+      const order = Object.values(paymentStore.orders).find(o => o && (o.reference === merchantRef || (orderId && String(o.paymobOrderId) === orderId) || (intentionId && String(o.paymobIntentionId) === intentionId)));
       if (!order) return json(res, 404, { error: 'طلب الدفع غير موجود' });
       if (String(obj.currency || '').toUpperCase() !== 'EGP' || Number(obj.amount_cents) !== order.amountCents || Number(obj.integration_id) !== Number(process.env.PAYMOB_INTEGRATION_ID)) return json(res, 400, { error: 'بيانات المعاملة لا تطابق الطلب' });
       const transactionId = String(obj.id || '');
@@ -336,7 +337,7 @@ const server = http.createServer(async (req, res) => {
       await previousPayment;
       try {
         if (paymentStore.processedTransactions[transactionId] || order.status === 'paid') return json(res, 200, { received: true, duplicate: true });
-        order.status = 'paid'; order.transactionId = transactionId; order.paidAt = new Date().toISOString();
+        order.status = 'paid'; order.transactionId = transactionId; order.paidAt = new Date().toISOString(); if(order.kind==='membership') order.expiresAt = new Date(Date.now() + (order.duration === 'annual' ? 365 : 30)*86400000).toISOString();
         if (order.kind === 'hints' || order.kind === 'coins') {
           const account = economyAccount(order.userId);
           if (order.kind === 'hints') account.hints += order.quantity;

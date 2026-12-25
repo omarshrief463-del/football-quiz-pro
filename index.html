@@ -279,6 +279,24 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 @media(max-width:520px){.account-menu-groups{grid-template-columns:1fr 1fr;gap:8px}.account-group{padding:10px}.account-group h4{font-size:11px;line-height:1.5}.account-group .btn{font-size:10px;padding:8px 7px;min-height:44px}.account-quick .btn{font-size:11px;min-height:49px}.account-menu-head h3{font-size:17px}}
 @media(max-width:350px){.account-menu-groups{grid-template-columns:1fr}.account-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+
+<style id="fqp-store-compact-v1811">
+/* Compact store cards and controls on small screens */
+.commercial-panel .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+.commercial-panel .plan,.commercial-panel .admin-note{min-width:0;padding:12px;border-radius:15px;overflow-wrap:anywhere}
+.commercial-panel .plan b{font-size:20px;line-height:1.4}
+.commercial-panel .plan ul{padding-right:17px;margin:5px 0 8px}
+.commercial-panel .plan li{font-size:11px;line-height:1.65}
+.commercial-panel .membership-period{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0 0}
+.commercial-panel .membership-period .btn{width:100%;min-width:0;min-height:40px;padding:8px 5px;font-size:11px;line-height:1.35;white-space:normal;border-radius:10px;box-shadow:0 3px 0 #197f91}
+.commercial-panel [data-fqp-buy]{min-width:0;min-height:40px;padding:8px 12px;font-size:12px}
+.commercial-panel .pricing-head h3{font-size:20px}
+.commercial-panel .payment-note{font-size:12px}
+.fqp-membership-status{margin:10px 0 16px;padding:11px 13px;border:1px solid #3d6781;border-radius:13px;background:#14263d;color:#dcecff;font-size:13px;line-height:1.8}
+.fqp-membership-status strong{color:#6cebd7}
+@media(max-width:520px){.commercial-panel .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.commercial-panel .plan{padding:10px}.commercial-panel .plan-tag{font-size:9px;padding:3px 8px}.commercial-panel .plan p{font-size:11px}.commercial-panel .membership-period{gap:5px}.commercial-panel .membership-period .btn{font-size:10px;padding:7px 3px;min-height:38px}.commercial-panel .admin-note{padding:10px;font-size:12px}}
+@media(max-width:350px){.commercial-panel .admin-grid{grid-template-columns:1fr}.commercial-panel .membership-period .btn{font-size:11px}}
+</style>
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><img class="brand-mark" src="logo.svg" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
@@ -344,7 +362,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v18.1.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v18.1.1 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -705,7 +723,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='18.1.0';
+    const APP_UI_VERSION='18.1.1';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -727,7 +745,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=18.1.0',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=18.1.1',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -762,7 +780,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=18.1.0',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=18.1.1',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1001,27 +1019,31 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
 <script src="v16.js"></script>
 
 <script>
-// v18.1.0 · Paymob test checkout. Payment activation is server-webhook only.
+// v18.1.1 · Paymob status recovery UI and compact responsive store.
 (()=>{
  const panel=document.getElementById('commercialPanel');
  const showStore=html=>{if(!panel)return;panel.innerHTML='<div class="commercial-panel">'+html+'</div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>Number(n||0).toLocaleString('ar-EG')+' ج.م';
  async function loadCatalog(){const r=await fetch('/api/membership/plans',{cache:'no-store'});if(!r.ok)throw Error('تعذر تحميل المتجر');return r.json();}
+ async function loadMyMembership(){const r=await fetch('/api/membership/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error(r.status===401?'سجّل الدخول لعرض حالة عضويتك':'تعذر قراءة حالة العضوية');return r.json();}
+ function membershipStatusMarkup(data){const m=data.membership||{plan:'free',status:'free'};const labels={free:'مجاني',starter:'Starter',pro:'Pro',elite:'Elite',family:'Family'};const pending=(data.purchases||[]).find(x=>x.status==='pending');if(m.status==='active')return `<div id="fqpMembershipStatus" class="fqp-membership-status"><strong>✓ عضويتك مفعّلة: ${esc(labels[m.plan]||m.plan)}</strong><br>تنتهي في: ${esc(m.expiresAt?new Date(m.expiresAt).toLocaleDateString('ar-EG'):'—')}</div>`;if(pending)return `<div id="fqpMembershipStatus" class="fqp-membership-status">⏳ طلب شراء ${esc(pending.name||pending.itemId)} قيد تأكيد Paymob. لا تعاود الدفع الآن.</div>`;return `<div id="fqpMembershipStatus" class="fqp-membership-status">حالة عضويتك الحالية: <strong>مجاني</strong>. لو دفعت للتو، اضغط «تحديث حالة الدفع» بعد لحظات.</div>`;}
  const buyButton=(id,label,duration='monthly',enabled=true)=>`<button class="btn ${enabled?'primary':'secondary'}" data-fqp-buy="${esc(id)}" data-duration="${duration}" ${enabled?'':'disabled'}>${esc(label)}</button>`;
  function storeMarkup(d,mode){
-  const header=`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع 18.1</span><h3>⭐ متجر Football Quiz Pro</h3><p class="muted">الدفع بالجنيه المصري عبر Paymob — وضع الاختبار فقط. لن يتم تفعيل أي شراء إلا بعد تأكيد Paymob من الخادم.</p></div><label for="fqpPayPhone">رقم الموبايل المصري لإتمام الدفع</label><input id="fqpPayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="16" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:10px;border:1px solid #52617c;background:#101a30;color:white" />`;
+  const header=`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع 18.1.1</span><h3>⭐ متجر Football Quiz Pro</h3><p class="muted">الدفع بالجنيه المصري عبر Paymob — وضع الاختبار فقط. لن يتم تفعيل أي شراء إلا بعد تأكيد Paymob من الخادم.</p></div><label for="fqpPayPhone">رقم الموبايل المصري لإتمام الدفع</label><input id="fqpPayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="16" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:10px;border:1px solid #52617c;background:#101a30;color:white" />`;
   const plans=`<h3>⭐ العضويات</h3><div class="admin-grid">${d.plans.filter(x=>x.id!=='free').map(x=>`<article class="plan"><span class="plan-tag">${esc(x.name)}</span><b>${money(x.monthly)}<small>/ شهرياً</small></b><p>${money(x.annual)} سنوياً</p><ul>${x.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><div class="membership-period">${buyButton(x.id,'اشتراك شهري','monthly',d.billingEnabled)}${buyButton(x.id,'اشتراك سنوي','annual',d.billingEnabled)}</div></article>`).join('')}</div>`;
   const products=`<h3>🛒 باقات المساعدات والعملات</h3><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p>${buyButton(x.id,'شراء الآن','monthly',d.billingEnabled)}</article>`).join('')}</div>`;
-  const note=`<div class="payment-note"><b>${d.billingEnabled?'🧪 Paymob — وضع الاختبار':'⚠️ الدفع غير مفعّل'}</b><p>${esc(d.notice)} لا تدخل بيانات بطاقة حقيقية أثناء الاختبار. باقة Family لا تتضمن حالياً إدارة مقاعد منفصلة لأفراد العائلة.</p></div><p id="fqpCheckoutStatus" class="muted" role="status"></p>`;
-  return header+(mode==='plans'?plans+products:products)+note;
+  const note=`<div class="payment-note"><b>${d.billingEnabled?'🧪 Paymob — وضع الاختبار':'⚠️ الدفع غير مفعّل'}</b><p>${esc(d.notice)} لا تدخل بيانات بطاقة حقيقية أثناء الاختبار. باقة Family لا تتضمن حالياً إدارة مقاعد منفصلة لأفراد العائلة.</p></div><p id="fqpCheckoutStatus" class="muted" role="status"></p><button type="button" class="btn secondary" id="fqpRefreshMembership">تحديث حالة الدفع</button>`;
+  return header+`<div id="fqpMembershipStatus" class="fqp-membership-status">جارٍ تحميل حالة عضويتك…</div>`+(mode==='plans'?plans+products:products)+note;
  }
- async function openStore(mode){try{const d=await loadCatalog();showStore(storeMarkup(d,mode));}catch(e){showStore(`<h3>تعذر فتح المتجر</h3><p>${esc(e.message)}</p>`);}}
+ async function openStore(mode){try{const d=await loadCatalog();showStore(storeMarkup(d,mode));try{const m=await loadMyMembership();const el=document.getElementById('fqpMembershipStatus');if(el)el.outerHTML=membershipStatusMarkup(m);}catch(e){const el=document.getElementById('fqpMembershipStatus');if(el)el.textContent=e.message;}}catch(e){showStore(`<h3>تعذر فتح المتجر</h3><p>${esc(e.message)}</p>`);}}
  document.addEventListener('click',async ev=>{
   const plans=ev.target?.closest?.('#plansBtn');
   if(plans){ev.preventDefault();ev.stopImmediatePropagation();await openStore('plans');return;}
   const shop=ev.target?.closest?.('#shopBtn');
   if(shop){ev.preventDefault();ev.stopImmediatePropagation();await openStore('shop');return;}
+  const refresh=ev.target?.closest?.('#fqpRefreshMembership');
+  if(refresh){ev.preventDefault();refresh.disabled=true;try{const m=await loadMyMembership();const el=document.getElementById('fqpMembershipStatus');if(el)el.outerHTML=membershipStatusMarkup(m);}catch(e){const el=document.getElementById('fqpMembershipStatus');if(el)el.textContent=e.message;}finally{refresh.disabled=false;}return;}
   const buy=ev.target?.closest?.('[data-fqp-buy]');
   if(!buy)return;
   ev.preventDefault();
@@ -1037,6 +1059,9 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
   }catch(error){if(status)status.textContent=error.message||'حدث خطأ أثناء الدفع';buy.disabled=false;buy.textContent=old;}
  },true);
 })();
+// Paymob redirects here after checkout. Only display server-confirmed membership;
+// the browser never grants a plan or wallet balance by itself.
+(()=>{const params=new URLSearchParams(location.search);if(params.get('payment')!=='return')return;const clean=()=>{const u=new URL(location.href);u.searchParams.delete('payment');history.replaceState({},'',u.pathname+u.search+u.hash);};setTimeout(async()=>{const trigger=document.getElementById('plansBtn');if(trigger)trigger.click();else{const panel=document.getElementById('commercialPanel');if(panel){panel.classList.remove('hidden');panel.innerHTML='<div class="commercial-panel"><h3>نتحقق من حالة الدفع…</h3><p class="muted">لن يتم تفعيل أي شراء إلا بعد تأكيد الخادم.</p><div id="fqpMembershipStatus" class="fqp-membership-status">جارٍ انتظار إشعار Paymob…</div></div>';}}for(let i=0;i<8;i++){try{const r=await fetch('/api/membership/me',{credentials:'same-origin',cache:'no-store'});if(r.ok){const d=await r.json();const m=d.membership||{};if(m.status==='active'){const el=document.getElementById('fqpMembershipStatus');if(el)el.innerHTML='<strong>✓ تم تأكيد عضويتك من الخادم.</strong>';break;}}}catch{}await new Promise(resolve=>setTimeout(resolve,2000));}clean();},700);})();
 </script>
 
 </body></html>
