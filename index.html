@@ -237,7 +237,14 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 #fqpUpdateNotice .fqp-update-actions{display:flex;gap:8px;margin-top:11px}
 #fqpUpdateNotice button{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
 #fqpUpdateNow{background:#b7f36b;color:#102016}
-#fqpManualUpdateBtn{border-color:#6b9b70}
+#fqpManualUpdateBtn{border-color:#6b9b70;background:linear-gradient(135deg,#254a3b,#18372e)}
+/* 17.2 app preferences */
+html.fqp-text-small{font-size:14px}html.fqp-text-normal{font-size:16px}html.fqp-text-large{font-size:18px}
+html.fqp-reduce-motion *,html.fqp-reduce-motion *::before,html.fqp-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
+.fqp-settings-grid{display:grid;gap:10px;margin:14px 0}.fqp-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #34496f;border-radius:14px;background:#ffffff08}.fqp-setting strong{display:block;font-size:13px}.fqp-setting small{display:block;color:#aab9d4;font-size:11px;margin-top:4px}.fqp-setting input[type=checkbox]{width:22px;height:22px;accent-color:#64ead9}.fqp-setting select{max-width:130px;padding:9px;border-radius:10px;background:#101d34;color:#fff;border:1px solid #496087;font:inherit}
+.fqp-settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media(max-width:380px){.fqp-settings-actions{grid-template-columns:1fr}}
 #fqpUpdateStatus{font-size:12px;color:#b7f36b;margin:8px 2px;min-height:18px}
 #fqpUpdateLater{background:#26343a;color:#f4f8f4}
 </style>
@@ -325,7 +332,7 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 <section class="account-group"><h4>🎮 اللعب والتحديات</h4><div class="account-group-grid"><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button></div></section>
 <section class="account-group"><h4>📈 تقدمي وإنجازاتي</h4><div class="account-group-grid"><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button></div></section>
 <section class="account-group"><h4>🎁 المكافآت والمتجر</h4><div class="account-group-grid"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button></div></section>
-<section class="account-group"><h4>⚙️ الحساب والتطبيق</h4><div class="account-group-grid"><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="fqpManualUpdateBtn" type="button">🔄 التحقق من وجود تحديث</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button></div></section>
+<section class="account-group"><h4>⚙️ الحساب والتطبيق</h4><div class="account-group-grid"><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="settingsBtn">⚙️ إعدادات التطبيق</button><button class="btn secondary" id="fqpManualUpdateBtn" type="button">🚀 تحديث الآن</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button></div></section>
 </div>
 <button class="btn secondary account-reset" id="resetBtn" data-danger>إعادة ضبط التقدم</button>
 </div>
@@ -780,6 +787,38 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  async function loadServerQuestions(){try{const r=await apiCall('/api/questions');(r.questions||[]).forEach(q=>{if(Number.isInteger(q.answer)&&!BANK.some(x=>x.serverId===q.id)){const difficulty=q.difficulty||'متوسط',stage=difficulty==='سهل'?1:difficulty==='صعب'?15:8;BANK.push({c:q.category||'عام',d:stage,q:q.question,a:q.options,k:q.answer,serverId:q.id});}});renderHome();}catch(e){console.warn('تعذر تحميل الأسئلة الإضافية:',e.message);}}
  async function syncProgress(){await apiCall('/api/progress',{method:'PUT',body:JSON.stringify({progress:load()})});$('notice').textContent='تمت مزامنة تقدمك مع حسابك.';}
  async function refreshAccount(){try{const me=await apiCall('/api/me');accountUser=me.user;if(accountUser){const remote=await apiCall('/api/progress'),merged=mergeProgress(remote.progress?.data,localForUser(accountUser.id));localStorage.setItem('fqp-data',JSON.stringify(merged));localStorage.setItem('fqp-account-id',accountUser.id);await apiCall('/api/progress',{method:'PUT',body:JSON.stringify({progress:merged})});$('notice').textContent=`أهلاً ${accountUser.name} — حسابك متصل.`;renderHome();}}catch(e){console.warn('تعذر التحقق من الحساب:',e.message);}await loadServerQuestions();}
+ 
+ // Settings are local to this device; they never change account credentials or progress.
+ const applyFqpPreferences=()=>{
+   const root=document.documentElement;
+   const size=localStorage.getItem('fqp-text-size')||'normal';
+   root.classList.remove('fqp-text-small','fqp-text-normal','fqp-text-large');root.classList.add('fqp-text-'+size);
+   document.body.classList.toggle('fqp-reduce-motion',localStorage.getItem('fqp-reduce-motion')==='on');
+   document.body.classList.toggle('fqp-compact',localStorage.getItem('fqp-compact')==='on');
+ };
+ applyFqpPreferences();
+ $('settingsBtn')?.addEventListener('click',()=>{
+   const sound=localStorage.getItem('fqp-sound')!=='off';
+   const motion=localStorage.getItem('fqp-reduce-motion')==='on';
+   const compact=localStorage.getItem('fqp-compact')==='on';
+   const size=localStorage.getItem('fqp-text-size')||'normal';
+   show(`<h3>⚙️ إعدادات التطبيق</h3><p class="muted">ظبّط تجربة اللعب بالشكل اللي يريحك. الإعدادات دي محفوظة على جهازك.</p>
+    <div class="fqp-settings-grid">
+     <label class="fqp-setting"><span><strong>🔊 المؤثرات الصوتية</strong><small>تشغيل أو كتم أصوات الإجابة والتنقل.</small></span><input id="fqpPrefSound" type="checkbox" ${sound?'checked':''}></label>
+     <label class="fqp-setting"><span><strong>✨ تقليل الحركة</strong><small>تقليل الانتقالات والمؤثرات المتحركة.</small></span><input id="fqpPrefMotion" type="checkbox" ${motion?'checked':''}></label>
+     <label class="fqp-setting"><span><strong>📱 واجهة أكثر اختصاراً</strong><small>تقليل المسافات داخل بعض البطاقات.</small></span><input id="fqpPrefCompact" type="checkbox" ${compact?'checked':''}></label>
+     <label class="fqp-setting"><span><strong>🔠 حجم النص</strong><small>اختار الحجم الأنسب للقراءة.</small></span><select id="fqpPrefText"><option value="small" ${size==='small'?'selected':''}>صغير</option><option value="normal" ${size==='normal'?'selected':''}>متوسط</option><option value="large" ${size==='large'?'selected':''}>كبير</option></select></label>
+    </div>
+    <div class="fqp-settings-actions"><button class="btn" id="fqpSettingsUpdate">🚀 التحقق من التحديث</button><button class="btn secondary" id="fqpSettingsReset">↩️ استعادة الافتراضي</button></div>
+    <p class="muted" id="fqpSettingsStatus" aria-live="polite">إصدار التطبيق: 17.2.0</p>`);
+   const status=$('fqpSettingsStatus');
+   $('fqpPrefSound').onchange=e=>{const desired=e.target.checked;const current=localStorage.getItem('fqp-sound')!=='off';if(desired!==current)$('soundToggle')?.click();};
+   $('fqpPrefMotion').onchange=e=>{localStorage.setItem('fqp-reduce-motion',e.target.checked?'on':'off');applyFqpPreferences();};
+   $('fqpPrefCompact').onchange=e=>{localStorage.setItem('fqp-compact',e.target.checked?'on':'off');applyFqpPreferences();};
+   $('fqpPrefText').onchange=e=>{localStorage.setItem('fqp-text-size',e.target.value);applyFqpPreferences();};
+   $('fqpSettingsUpdate').onclick=()=>{status.textContent='جاري التحقق من وجود إصدار أحدث...';if(window.fqpManualUpdateCheck)window.fqpManualUpdateCheck();else status.textContent='افتح قائمة حسابي واضغط تحديث الآن.';};
+   $('fqpSettingsReset').onclick=()=>{if(!confirm('استعادة إعدادات العرض والصوت الافتراضية؟ لن يتم حذف تقدمك أو حسابك.'))return;['fqp-sound','fqp-reduce-motion','fqp-compact','fqp-text-size'].forEach(k=>localStorage.removeItem(k));if($('soundToggle')?.getAttribute('aria-pressed')==='false')$('soundToggle').click();applyFqpPreferences();$('settingsBtn')?.click();};
+ });
  $('achievementsBtn')?.addEventListener('click',()=>{
   const d=load(), items=[
    ['⚽','أول لمسة','أجب عن أول سؤال',Number(d.played)>=1],
@@ -906,7 +945,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 
 <div id="fqpUpdateNotice" role="status" aria-live="polite">
   <div class="fqp-update-title">🚀 تحديث جديد جاهز!</div>
-  <div class="fqp-update-copy">في إصدار جديد من Football Quiz Pro. حدّث التطبيق للحصول على آخر التحسينات. تقدمك وبيانات حسابك المحلية لن تُمسح بسبب التحديث.</div>
+  <div class="fqp-update-copy">في إصدار جديد من Football Quiz Pro. اضغط «تحديث الآن» لتطبيقه. تقدمك وحسابك لن يُحذفا بسبب التحديث.</div>
   <div class="fqp-update-actions">
     <button type="button" id="fqpUpdateNow">تحديث الآن</button>
     <button type="button" id="fqpUpdateLater">لاحقًا</button>
