@@ -999,4 +999,22 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
 });
 </script>
 <script src="v16.js"></script>
+
+<script>
+// v18.0.0 paid-store catalogue. Purchases remain safely disabled until the verified Paymob checkout is completed.
+(()=>{
+ const panel=document.getElementById('commercialPanel');
+ const showStore=html=>{if(!panel)return;panel.innerHTML='<div class="commercial-panel">'+html+'</div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});};
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=n=>Number(n||0).toLocaleString('ar-EG')+' ج.م';
+ async function loadCatalog(){const r=await fetch('/api/membership/plans',{cache:'no-store'});if(!r.ok)throw Error('تعذر تحميل المتجر');return r.json();}
+ document.addEventListener('click',async ev=>{
+  const plans=ev.target?.closest?.('#plansBtn');
+  if(plans){ev.preventDefault();ev.stopImmediatePropagation();try{const d=await loadCatalog();showStore(`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع</span><h3>⭐ عضويات Football Quiz Pro</h3><p class="muted">الأسعار بالجنيه المصري. كل الميزات الحالية تظل مجانية؛ لا يتم خصم أي مبلغ في هذه النسخة.</p></div><div class="admin-grid">${d.plans.filter(x=>x.id!=='free').map(x=>`<article class="plan"><span class="plan-tag">${esc(x.name)}</span><b>${money(x.monthly)}<small>/ شهرياً</small></b><p>${money(x.annual)} سنوياً</p><ul>${x.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><button class="btn secondary" disabled>قريباً · دفع تجريبي</button></article>`).join('')}</div><h3>🛒 باقات المتجر</h3><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p><button class="btn secondary" disabled>قريباً · شراء</button></article>`).join('')}</div><div class="payment-note"><b>🧪 وضع الاختبار</b><p>${esc(d.notice)} الدفع غير مفعّل بعد، ولن يتم تفعيل عضوية أو إضافة رصيد قبل استكمال Paymob والتحقق من إشعار الدفع من الخادم.</p></div>`);}catch(e){showStore(`<h3>تعذر فتح المتجر</h3><p>${esc(e.message)}</p>`);}return;}
+  const shop=ev.target?.closest?.('#shopBtn');
+  if(shop){ev.preventDefault();ev.stopImmediatePropagation();try{const d=await loadCatalog();showStore(`<h3>🛒 متجر المساعدات والعملات</h3><p class="muted">رصيد العملات والمساعدات المكتسبة باللعب يظل متاحاً مجاناً.</p><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p><button class="btn secondary" disabled>شراء تجريبي غير متاح حالياً</button></article>`).join('')}</div><div class="payment-note"><b>تنبيه</b><p>نعرض الباقات والأسعار فقط الآن. أزرار الدفع ستُفعّل بعد استكمال بوابة Paymob واختبار نجاح وفشل الدفع والإشعار الآمن.</p></div>`);}catch(e){showStore(`<p>${esc(e.message)}</p>`);}return;}
+ },true);
+})();
+</script>
+
 </body></html>
