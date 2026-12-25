@@ -1,4 +1,4 @@
-Football Quiz Pro v14.2.0 - GitHub upload
+Football Quiz Pro v15.0.0 - GitHub upload
 
 Upload the CONTENTS of this folder to the ROOT of your GitHub repository.
 Do not upload .env files or real API keys. Keep PAYMOB credentials in your host environment variables.

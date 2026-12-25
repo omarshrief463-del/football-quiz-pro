@@ -217,16 +217,57 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 #fqpUpdateLater{background:#26343a;color:#f4f8f4}
 </style>
 
+
+<style id="fqp-v15-new-features">
+.new-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:7px;padding:3px 7px;border-radius:7px;background:linear-gradient(135deg,#b7f36b,#55dfbf);color:#102016;font-size:10px;font-weight:950;letter-spacing:.3px;line-height:1.2;box-shadow:0 3px 10px #8deaa522}
+.fqp-v15-hub{margin:18px 0 24px;padding:18px;border:1px solid #40577f;border-radius:22px;background:radial-gradient(circle at 100% 0,#345b6a55,transparent 40%),linear-gradient(145deg,#172541,#101a2e);box-shadow:0 16px 38px #0003}
+.fqp-v15-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.fqp-v15-head h2{margin:0;font-size:18px}
+.fqp-v15-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fqp-v15-metric{padding:13px;border:1px solid #ffffff18;border-radius:15px;background:#080f20a8;min-width:0}
+.fqp-v15-metric strong{display:block;font-size:23px;color:#c7f58b;font-weight:900}
+.fqp-v15-metric small{display:block;color:#aebbd4;font-size:11px;margin-top:3px}
+.fqp-v15-track{height:8px;background:#ffffff18;border-radius:99px;overflow:hidden;margin-top:9px}
+.fqp-v15-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,#65e6c5,#b7f36b);border-radius:99px;transition:width .35s}
+.fqp-v15-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.fqp-v15-actions .btn{flex:1;min-width:130px}
+.fqp-v15-challenge{margin-top:12px;padding:13px;border-radius:15px;background:#ffffff0a;border:1px solid #ffffff16;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fqp-v15-challenge p{margin:4px 0 0;color:#aebbd4;font-size:12px;line-height:1.6}
+@media(max-width:520px){.fqp-v15-grid{grid-template-columns:1fr 1fr}.fqp-v15-metric:last-child{grid-column:span 2}.fqp-v15-challenge{align-items:flex-start;flex-direction:column}}
+.toolbar .new-tag{margin-inline-start:5px}
+</style>
+
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Football Quiz Pro"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#61f4dc"/><stop offset="1" stop-color="#8b83ff"/></linearGradient></defs><path d="M32 3 56 17v30L32 61 8 47V17Z" fill="#172544" stroke="url(#lg)" stroke-width="2.5"/><circle cx="32" cy="31" r="17" fill="none" stroke="url(#lg)" stroke-width="2.5"/><path d="m32 20 7 5-3 9h-8l-3-9Zm-7 5-8 1m19-1 8 1m-16 7-4 9m12-9 4 9M25 25l-4-7m18 7 4-7" fill="none" stroke="#eafcff" stroke-width="2" stroke-linecap="round"/><path d="m27 43 5 3 5-3" fill="none" stroke="#eafcff" stroke-width="2"/></svg><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
 <section id="home">
 <div class="hero"><div class="eyebrow">تحدّى معلوماتك الكروية</div><h1>هل أنت أسطورة الكرة؟</h1><p>500 سؤال كروي، 20 مرحلة تصاعدية، وتحديات تختبر ذاكرتك وفهمك للعبة.</p><div class="hero-actions"><button class="btn" id="quickStart">ابدأ اللعب <span aria-hidden="true">←</span></button></div><div class="hero-sub"><button class="btn secondary" type="button" data-go="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" type="button" data-go="friendRoomsBtn">👥 العب مع أصدقائك</button></div></div>
 <div class="stats"><div class="stat"><strong id="totalPlayed">0</strong><small>سؤال تمت الإجابة عنه</small></div><div class="stat"><strong id="totalCorrect">0</strong><small>إجابة صحيحة</small></div><div class="stat"><strong id="bestScore">0</strong><small>أفضل نتيجة</small></div></div>
+
+<section class="fqp-v15-hub" id="fqpSeasonHub" aria-label="مركز الموسم الجديد">
+  <div class="fqp-v15-head">
+    <h2>🚀 مركز التطور <span class="new-tag">NEW</span></h2>
+    <span class="muted" style="font-size:11px">لوحة تقدمك الشخصية</span>
+  </div>
+  <div class="fqp-v15-grid">
+    <div class="fqp-v15-metric"><strong id="fqpLevel">1</strong><small>مستوى اللاعب</small><div class="fqp-v15-track"><span id="fqpLevelBar"></span></div><small id="fqpLevelProgress">0 / 100 XP للمستوى التالي</small></div>
+    <div class="fqp-v15-metric"><strong id="fqpAccuracy">0%</strong><small>دقة الإجابات</small><div class="fqp-v15-track"><span id="fqpAccuracyBar"></span></div><small>من إجمالي إجاباتك</small></div>
+    <div class="fqp-v15-metric"><strong id="fqpStreak">0 🔥</strong><small>سلسلة الدخول</small><div class="fqp-v15-track"><span id="fqpStreakBar"></span></div><small>استمر يوميًا لتحافظ عليها</small></div>
+  </div>
+  <div class="fqp-v15-challenge">
+    <div><b>🎯 هدفك القادم <span class="new-tag">NEW</span></b><p id="fqpNextGoal">أجب عن 10 أسئلة لفتح أول إنجاز في مسار التطور.</p></div>
+    <button class="btn secondary" id="fqpGoalPlay" type="button">ابدأ التحدي</button>
+  </div>
+  <div class="fqp-v15-actions">
+    <button class="btn" id="fqpProgressAchievements" type="button">🏅 استكشف إنجازاتي <span class="new-tag">NEW</span></button>
+    <button class="btn secondary" id="fqpProgressReward" type="button">🎁 مكافأة الدخول <span class="new-tag">NEW</span></button>
+  </div>
+</section>
+
 <div class="fqp-ad-wrap" id="adHomeWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="home"></div></div>
 <div class="fqp-ad-wrap" id="adStagesWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="stages"></div></div>
 <h2>رحلة البطولات · اختر مرحلتك</h2><div id="stages"></div><h2>العب على مزاجك · التصنيفات</h2><div class="categories" id="categories"></div>
-<div class="toolbar"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button><button class="btn secondary" id="resetBtn" data-danger>إعادة ضبط التقدم</button></div>
+<div class="toolbar"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة <span class="new-tag">NEW</span></button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء <span class="new-tag">NEW</span></button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button><button class="btn secondary" id="resetBtn" data-danger>إعادة ضبط التقدم</button></div>
 <section id="commercialPanel" class="card hidden" aria-live="polite"></section>
 <div id="statsPanel" class="card hidden"></div><div id="notice" class="toast"></div>
 </section>
@@ -235,7 +276,7 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v15.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -419,6 +460,19 @@ let secureMode=false,secureAttemptId=null,secureQuestion=null,secureTotal=0,secu
 async function apiCall(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})},...opts});let j={};try{j=await r.json()}catch{}if(!r.ok)throw Error(j.error||"تعذر الاتصال بالخادم");return j;}
 function save(d){localStorage.setItem("fqp-data",JSON.stringify(d));if(accountUser)apiCall("/api/progress",{method:"PUT",body:JSON.stringify({progress:d})}).catch(()=>{$("notice").textContent="تم الحفظ على الجهاز، تعذرت المزامنة مؤقتاً.";});}
 function renderHome(){let d=load();$("totalPlayed").textContent=d.played;$("totalCorrect").textContent=d.correct;$("bestScore").textContent=d.best;
+const xp=Math.max(0,Number(d.played)||0)*10+Math.max(0,Number(d.correct)||0)*5;
+const level=Math.floor(xp/100)+1,levelXp=xp%100,accuracy=d.played?Math.round((Number(d.correct)||0)/Number(d.played)*100):0,streak=Math.max(0,Number(d.streak)||0);
+if($("fqpLevel"))$("fqpLevel").textContent=level;
+if($("fqpLevelBar"))$("fqpLevelBar").style.width=levelXp+"%";
+if($("fqpLevelProgress"))$("fqpLevelProgress").textContent=`${levelXp} / 100 XP للمستوى ${level+1}`;
+if($("fqpAccuracy"))$("fqpAccuracy").textContent=accuracy+"%";
+if($("fqpAccuracyBar"))$("fqpAccuracyBar").style.width=accuracy+"%";
+if($("fqpStreak"))$("fqpStreak").textContent=streak+" 🔥";
+if($("fqpStreakBar"))$("fqpStreakBar").style.width=Math.min(100,streak/7*100)+"%";
+if($("fqpNextGoal"))$("fqpNextGoal").textContent=(Number(d.played)||0)<10?`أجب عن ${10-(Number(d.played)||0)} أسئلة إضافية للوصول إلى إنجاز أول 10 أسئلة.`:(Number(d.correct)||0)<50?`أجب عن ${50-(Number(d.correct)||0)} سؤالًا بشكل صحيح للوصول إلى إنجاز دقة المحترفين.`:"أنت تحقق تقدمًا رائعًا! استمر في اللعب وحافظ على سلسلة الدخول.";
+$("fqpGoalPlay")?.addEventListener("click",()=>start("الكل"));
+$("fqpProgressAchievements")?.addEventListener("click",()=>$("achievementsBtn")?.click());
+$("fqpProgressReward")?.addEventListener("click",()=>$("dailyRewardBtn")?.click());
 const stageNames=["صافرة البداية","اكتشف اللعبة","مدرسة الكرة","طريق المحترفين","منافسة الكبار","اختبار الملاعب","ذاكرة البطولات","صنّاع اللعب","قمة التحدي","عقلية المدرب","موسوعة الكرة","موقعة الأبطال","اختبار النخبة","ملوك المستطيل","قادة الأساطير","العبقري التكتيكي","سادة التاريخ","نادي الخالدين","أسطورة القمة","الاختبار الأبدي"];
 const stageIcons=["⚽","🥅","🎯","🔥","🏟️","🧩","🏆","🧠","⚡","♟️","📚","🌙","👑","💎","🦁","🚀","🌟","🐐","🔱","☠️"];
 const groups=[{name:"دوري التأسيس",sub:"المراحل 1–4 · تعرّف على أساسيات اللعبة",from:1,to:4},{name:"دوري المنافسة",sub:"المراحل 5–8 · وسّع معلوماتك",from:5,to:8},{name:"دوري المحترفين",sub:"المراحل 9–12 · اختبارات أصعب",from:9,to:12},{name:"دوري النخبة",sub:"المراحل 13–16 · لا مكان للأخطاء",from:13,to:16},{name:"دوري الأساطير",sub:"المراحل 17–20 · تحدي الكبار",from:17,to:20}];

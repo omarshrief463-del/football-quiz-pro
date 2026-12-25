@@ -1,4 +1,4 @@
-const CACHE='fqp-shell-v38';
+const CACHE='fqp-shell-v39';
 const FILES=['./index.html','./manifest.webmanifest','./logo.svg','./ads-config.js','./ads.js'];
 
 self.addEventListener('install', event=>{
