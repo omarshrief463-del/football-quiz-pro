@@ -1,3 +1,11 @@
+FOOTBALL QUIZ PRO 13.3.3 — FREE MODE
+===================================
+CURRENT ACCESS POLICY
+- All currently implemented player features are free for every user.
+- No membership payment or Paymob checkout is available in this release.
+- Membership API reports Free only; checkout and payment webhooks are disabled.
+- Planned paid features may be introduced in a future release after clear notice.
+
 FOOTBALL QUIZ PRO 12.0 — ULTIMATE FOUNDATION
 ===========================================
 
@@ -262,7 +270,13 @@ Deployment note: install dependencies with npm install, set DATABASE_URL in the 
 PostgreSQL and live hosting must be tested in the target hosting account before public launch.
 
 
-13.3.1 PATCH (2026-12-25)
+13.3.2 PATCH (2026-12-25)
 - Fixed wallet loading when older account economy records are incomplete or malformed.
 - Added safe defaults for wallet, daily reward, and mission data in the client.
 - Hardened coin/hint/streak values to non-negative integers.
+
+
+13.3.2 HOTFIX
+- Normalizes legacy/corrupt persisted JSON/JSONB collections before economy routes run.
+- Hardens daily metrics against malformed secure-results records.
+- Preserves wallet account repair and defensive UI fallbacks from 13.3.1.

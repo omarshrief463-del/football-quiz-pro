@@ -63,11 +63,19 @@ async function writeJson(name, value) {
   writeQueues.set(queueKey, next);
   try { await next; } finally { if (writeQueues.get(queueKey) === next) writeQueues.delete(queueKey); }
 }
-const users = dbState?.users || await readJson('users.json', []);
-const questions = dbState?.questions?.length ? dbState.questions : await readJson('questions.json', []);
-const progress = dbState?.progress || await readJson('progress.json', {});
-const secureResults = dbState?.secureResults || await readJson('secure-results.json', []);
-const economy = dbState?.economy || await readJson('economy.json', {});
+// Normalize persisted state from older/partial deployments before any route uses it.
+// A malformed JSONB field must never turn wallet/mission reads into a generic HTTP 500.
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const usersRaw = dbState?.users ?? await readJson('users.json', []);
+const questionsRaw = dbState?.questions?.length ? dbState.questions : await readJson('questions.json', []);
+const progressRaw = dbState?.progress ?? await readJson('progress.json', {});
+const secureResultsRaw = dbState?.secureResults ?? await readJson('secure-results.json', []);
+const economyRaw = dbState?.economy ?? await readJson('economy.json', {});
+const users = Array.isArray(usersRaw) ? usersRaw : [];
+const questions = Array.isArray(questionsRaw) ? questionsRaw : [];
+const progress = isRecord(progressRaw) ? progressRaw : {};
+const secureResults = Array.isArray(secureResultsRaw) ? secureResultsRaw : [];
+const economy = isRecord(economyRaw) ? economyRaw : {};
 const paymentStore = await readJson('payments.json', {orders:{}, events:[]});
 const PAYMOB_BASE=(process.env.PAYMOB_BASE_URL||'https://accept.paymob.com').replace(/\/$/,'');
 const PAID_PLANS={starter:{monthly:39,annual:399,rank:1},pro:{monthly:79,annual:799,rank:2},elite:{monthly:149,annual:1499,rank:3},family:{monthly:229,annual:2299,rank:4}};
@@ -105,7 +113,7 @@ async function saveEconomy() {
     else { const target=path.join(DATA,'economy.json'), tmp=`${target}.${process.pid}.${crypto.randomUUID()}.tmp`; await fs.writeFile(tmp,JSON.stringify(economy,null,2),{mode:0o600}); await fs.rename(tmp,target); }
   } finally { release(); }
 }
-function dailyMetrics(userId, day=utcDay()) { const rows=secureResults.filter(r=>r.userId===userId && String(r.finishedAt||'').slice(0,10)===day); return { rounds:rows.length, correct:rows.reduce((n,r)=>n+(Number(r.correct)||0),0), points:rows.reduce((n,r)=>n+(Number(r.points)||0),0) }; }
+function dailyMetrics(userId, day=utcDay()) { const rows=(Array.isArray(secureResults)?secureResults:[]).filter(r=>r && typeof r==='object' && r.userId===userId && String(r.finishedAt||'').slice(0,10)===day); return { rounds:rows.length, correct:rows.reduce((n,r)=>n+(Number(r.correct)||0),0), points:rows.reduce((n,r)=>n+(Number(r.points)||0),0) }; }
 
 const clean = (s, max = 80) => String(s ?? '').trim().slice(0, max);
 const emailNorm = s => clean(s, 254).toLowerCase();
@@ -279,34 +287,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && route === '/api/logout') { const u = sessionUser(req); if (u) { const token = (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('fqp_session='))?.slice(12); if(token) sessions.delete(token); for (const [id, round] of secureRounds) if (round.userId === u.id) secureRounds.delete(id); } clearCookie(res); return json(res, 200, { ok: true }); }
     if (req.method === 'GET' && route === '/api/questions') return json(res, 200, { questions: questions.map(({id,question,options,category,difficulty})=>({id,question,options,category,difficulty})) });
-    if(req.method==='POST'&&route==='/api/paymob/webhook'){
-      const payload=await body(req),obj=payload.obj||{},hmac=url.searchParams.get('hmac')||'';
-      if(!validPaymobHmac(obj,hmac))return json(res,401,{error:'Invalid Paymob signature'});
-      const event=String(obj.id||'');if(!event)return json(res,400,{error:'Missing event id'});
-      if(paymentStore.events.includes(event))return json(res,200,{ok:true,duplicate:true});
-      const order=Object.values(paymentStore.orders).find(o=>String(o.paymobOrderId)===String(obj.order?.id));
-      if(order&&obj.success===true&&!obj.error_occured&&!obj.is_refunded&&!obj.is_voided&&Number(obj.amount_cents)===order.amountCents&&obj.currency==='EGP'){
-        const account=users.find(u=>u.id===order.userId);
-        if(account){const days=order.period==='annual'?365:30;account.membership={plan:order.plan,status:'active',expiresAt:new Date(Date.now()+days*86400000).toISOString(),provider:'paymob',eventId:event};order.status='paid';await writeJson('users.json',users);}
-      } else if(order&&order.status!=='paid')order.status='failed';
-      paymentStore.events.push(event);paymentStore.events=paymentStore.events.slice(-5000);await savePaymentStore();return json(res,200,{ok:true});
-    }
+    if(req.method==='POST'&&route==='/api/paymob/webhook') return json(res,410,{error:'المدفوعات متوقفة حالياً؛ جميع المميزات مجانية.'});
     const user = sessionUser(req);
-    if(req.method==='GET'&&route==='/api/membership/plans')return json(res,200,{currency:'EGP',billingEnabled:!!(process.env.PAYMOB_SECRET_KEY&&process.env.PAYMOB_PUBLIC_KEY&&process.env.PAYMOB_INTEGRATION_ID&&process.env.PAYMOB_HMAC_SECRET),plans:[{id:'free',monthly:0,annual:0},{id:'starter',monthly:39,annual:399},{id:'pro',monthly:79,annual:799},{id:'elite',monthly:149,annual:1499},{id:'family',monthly:229,annual:2299}]});
-    if(req.method==='GET'&&route==='/api/membership/me'){if(!requireAuth(user,res))return;const m=user.membership&&user.membership.status==='active'&&Date.parse(user.membership.expiresAt)>Date.now()?user.membership:{plan:'free',status:'free',expiresAt:null};return json(res,200,{membership:m});}
-    if(req.method==='POST'&&route==='/api/membership/checkout'){
-      if(!requireAuth(user,res))return;const b=await body(req),plan=String(b.plan||''),period=String(b.period||''),phone=String(b.phone||'').replace(/[\\s-]/g,'');
-      if(!PAID_PLANS[plan]||!['monthly','annual'].includes(period))return json(res,400,{error:'باقة أو مدة غير صالحة'});
-      if(!/^\\+?20?1[0125][0-9]{8}$/.test(phone))return json(res,400,{error:'أدخل رقم هاتف مصري صحيحاً'});
-      const env=['PAYMOB_SECRET_KEY','PAYMOB_PUBLIC_KEY','PAYMOB_INTEGRATION_ID','PAYMOB_HMAC_SECRET','APP_URL'];if(env.some(k=>!process.env[k]))return json(res,503,{error:'Paymob غير مُعد بعد. لم يتم خصم أي مبلغ.',code:'PAYMOB_NOT_CONFIGURED'});
-      const amount=PAID_PLANS[plan][period],ref='fqp_'+crypto.randomUUID(),[first,...tail]=String(user.name||'Customer').split(/\\s+/),last=tail.join(' ')||'User';
-      const payload={amount:amount*100,currency:'EGP',payment_methods:[Number(process.env.PAYMOB_INTEGRATION_ID)],items:[{name:'Football Quiz Pro '+plan,amount:amount*100,description:plan+' membership '+period,quantity:1}],billing_data:{first_name:first,last_name:last,email:user.email,phone_number:phone,apartment:'NA',floor:'NA',street:'NA',building:'NA',shipping_method:'NA',postal_code:'NA',city:'Alexandria',country:'EGY',state:'Alexandria'},customer:{first_name:first,last_name:last,email:user.email},special_reference:ref,notification_url:process.env.APP_URL.replace(/\/$/,'')+'/api/paymob/webhook',redirection_url:process.env.APP_URL.replace(/\/$/,'')+'/payment/complete'};
-      let response,data;try{response=await fetch(PAYMOB_BASE+'/v1/intention/',{method:'POST',headers:{Authorization:'Token '+process.env.PAYMOB_SECRET_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});data=await response.json();}catch{return json(res,502,{error:'تعذر الاتصال بـ Paymob'});}
-      if(!response.ok||!data.client_secret)return json(res,502,{error:'فشل إنشاء عملية الدفع لدى Paymob'});
-      paymentStore.orders[ref]={reference:ref,userId:user.id,plan,period,amountCents:amount*100,paymobOrderId:data.intention_order_id||data.order?.id,status:'pending',createdAt:new Date().toISOString()};await savePaymentStore();
-      const checkoutUrl=PAYMOB_BASE+'/unifiedcheckout/?publicKey='+encodeURIComponent(process.env.PAYMOB_PUBLIC_KEY)+'&clientSecret='+encodeURIComponent(data.client_secret);
-      return json(res,200,{ok:true,checkoutUrl,reference:ref,amount,currency:'EGP'});
-    }
+    if(req.method==='GET'&&route==='/api/membership/plans') return json(res,200,{currency:'EGP',billingEnabled:false,mode:'free',plans:[{id:'free',monthly:0,annual:0}]});
+    if(req.method==='GET'&&route==='/api/membership/me'){if(!requireAuth(user,res))return;return json(res,200,{membership:{plan:'free',status:'free',expiresAt:null}});}
+    if(req.method==='POST'&&route==='/api/membership/checkout') return json(res,410,{error:'الاشتراكات متوقفة حالياً؛ جميع المميزات مجانية.'});
 
     // Server-authoritative rounds: correct answers never leave the server before submission.
     if (req.method === 'POST' && route === '/api/secure-round/abandon') {

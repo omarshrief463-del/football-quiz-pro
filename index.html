@@ -528,32 +528,7 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
    $('joinFriendRoom').onclick=async()=>{try{const code=$('friendRoomCode').value.trim().toUpperCase();const r=await roomRequest('/api/rooms/join',{method:'POST',body:JSON.stringify({code})});activeRoomCode=code;renderRoom(r.room);roomPoll=setInterval(pollRoom,2500);}catch(e){alert(e.message);}};
  });
  $('plansBtn')?.addEventListener('click',()=>{
-  const plans=[
-   {id:'starter',name:'Starter',monthly:39,annual:399,tag:'للبداية الجادة',features:['إعلانات أقل (بعد تفعيل نظام الإعلانات)','مكافآت يومية إضافية','مهام يومية ومكافآت موسعة','متجر مساعدات بخصومات','إحصائيات أساسية محسّنة']},
-   {id:'pro',name:'Pro',monthly:79,annual:799,tag:'الأكثر اختياراً',features:['كل مزايا Starter','إزالة الإعلانات غير الاختيارية','مسيرة اللاعب وتقدم موسّع','غرف تحدي الأصدقاء','ثيمات ومظاهر حصرية','تحديات ومحتوى Pro إضافي']},
-   {id:'elite',name:'Elite',monthly:149,annual:1499,tag:'للمنافسين',features:['كل مزايا Pro','جولات موثقة وتحديات Elite','تحليلات أداء متقدمة','شارات ومظاهر Elite متحركة (عند توفرها)','أدوات تدريب ومراجعة إضافية','أولوية الوصول للفعاليات']},
-   {id:'family',name:'Family',monthly:229,annual:2299,tag:'للعائلة والأصدقاء',features:['حتى 4 حسابات مستقلة (بعد تنفيذ نظام العائلة)','كل مزايا Elite لكل عضو','لوحة متابعة عائلية','إدارة ملفات الأعضاء','مسابقات خاصة للعائلة']}
-  ];
-  let period='monthly';
-  const getInterest=()=>{try{return JSON.parse(localStorage.getItem('fqp-membership-interest')||'{}')}catch{return {}}};
-  const renderPlans=()=>{
-   const interests=getInterest();
-   const cards=plans.map(plan=>{
-    const price=plan[period],yearlySaving=Math.max(0,plan.monthly*12-plan.annual);
-    const interested=!!interests[plan.id];
-    return `<article class="plan ${plan.id==='pro'?'pro-plan':''}"><span class="plan-tag">${plan.tag}</span><strong>${plan.name}</strong><b>${price.toLocaleString('en')} جنيه <small>${period==='monthly'?'شهرياً':'سنوياً'}${period==='annual'?` · وفر ${yearlySaving.toLocaleString('en')} جنيه`:''}</small></b><p>${plan.id==='pro'?'أفضل توازن بين السعر والمميزات للاعب المنتظم.':plan.id==='elite'?'تجربة موسعة للاعبين الباحثين عن تحديات ومزايا إضافية.':plan.id==='family'?'خطة مقترحة لمشاركة التجربة بين أفراد الأسرة.':'مزايا إضافية بسعر مناسب للانطلاق.'}</p><ul>${plan.features.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn membership-interest" data-plan="${plan.id}">اشترك الآن</button></article>`;
-   }).join('');
-   show(`<div class="pricing-head"><span class="eyebrow">اختر العضوية المناسبة</span><h3>⭐ عضويات Football Quiz Pro</h3><p class="muted">ابدأ مجاناً، واختر الباقة المناسبة عندما تصبح الاشتراكات متاحة.</p></div><article class="plan"><span class="plan-tag">ابدأ الآن</span><strong>Free</strong><b>0 جنيه <small>دائماً</small></b><p>اللعب الأساسي بدون اشتراك.</p><ul><li>بنك الأسئلة الأساسي</li><li>تقدم ومراحل</li><li>التحديات اليومية المتاحة</li></ul></article><div class="membership-period" role="group" aria-label="فترة الاشتراك"><button class="btn ${period==='monthly'?'':'secondary'}" id="membershipMonthly" aria-pressed="${period==='monthly'}">شهري</button><button class="btn ${period==='annual'?'':'secondary'}" id="membershipAnnual" aria-pressed="${period==='annual'}">سنوي · وفر</button></div><div class="plan-grid">${cards}</div><div class="payment-note"><b>🔒 الدفع عبر Paymob يحتاج إعداد حساب التاجر</b><p>بعد إعداد مفاتيح Paymob على الخادم، زر اشترك الآن يفتح صفحة الدفع المستضافة. لا تُفعّل العضوية إلا بعد إشعار دفع موثّق. التجديد التلقائي غير متاح؛ التجديد يتم بعملية دفع جديدة.</p></div><p class="muted">تسجيل الاهتمام يُحفظ على هذا الجهاز فقط ولا ينشئ اشتراكاً أو يرسل بياناتك لأي جهة. بعض المزايا الإضافية مخطط لها ولم تُفعّل بعد. باقة Family تحتاج تنفيذ نظام مشاركة الحسابات قبل البيع.</p>`);
-   $('membershipMonthly')?.addEventListener('click',()=>{period='monthly';renderPlans();});
-   $('membershipAnnual')?.addEventListener('click',()=>{period='annual';renderPlans();});
-   document.querySelectorAll('.membership-interest').forEach(btn=>btn.addEventListener('click',async()=>{
-    const phone=prompt('اكتب رقم هاتفك المصري لإتمام الدفع عبر Paymob (مثال: 01012345678):');if(!phone)return;
-    btn.disabled=true;btn.textContent='جارٍ تجهيز الدفع…';
-    try{const r=await fetch('/api/membership/checkout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({plan:btn.dataset.plan,period,phone})});const data=await r.json();if(!r.ok)throw new Error(data.error||'تعذر بدء الدفع');location.href=data.checkoutUrl;}
-    catch(err){alert(err.message);btn.disabled=false;btn.textContent='اشترك الآن';}
-   }));
-  };
-  renderPlans();
+  show(`<div class="pricing-head"><span class="eyebrow">كل المميزات متاحة</span><h3>⭐ Football Quiz Pro — مجاني بالكامل حالياً</h3><p class="muted">كل أدوات الموقع مفتوحة لكل المستخدمين بدون اشتراك أو دفع.</p></div><div class="admin-grid"><article class="admin-note"><b>⚽ اللعب والمراحل</b><p>كل الأسئلة والمراحل والتصنيفات متاحة مجاناً.</p></article><article class="admin-note"><b>🎯 التحديات</b><p>التحدي اليومي والجولات الموثقة وغرف الأصدقاء متاحة مجاناً.</p></article><article class="admin-note"><b>🏆 التقدم والإنجازات</b><p>الإحصائيات ومسيرة اللاعب والترتيب والإنجازات متاحة مجاناً.</p></article><article class="admin-note"><b>🪙 المحفظة والمتجر</b><p>العملات والمكافآت والمهام والمتجر متاحة مجاناً.</p></article></div><p class="muted">لن يتم طلب اشتراك أو بيانات دفع. أي نظام مدفوع سيُضاف لاحقاً بعد إعلان واضح.</p>`);
  });
  document.addEventListener('click',e=>{if(e.target?.id==='savePlayer'){const v=$('playerName')?.value.trim();if(!v){alert('اكتب اسم العرض أولاً');return}write('fqp-player-name',v);show(`<h3>تم حفظ ملفك على هذا الجهاز</h3><p>أهلاً ${v.replace(/[&<>"']/g,'')}! ملفك محلي حالياً، وليس حساباً يمكن الدخول إليه من جهاز آخر.</p>`);}});
  const policies={
@@ -682,41 +657,5 @@ $("secureRoundBtn")?.addEventListener("click",startSecureRound);
 </script>\n<script src="./ads-config.js"></script><script src="./ads.js" defer>
 </script>
 </script>
-<script>
-// Membership feature gates — preview mode until a verified billing provider is connected.
-(()=>{
- const requiredTier={
-  missionsBtn:'starter',
-  shopBtn:'starter',
-  friendRoomsBtn:'pro',
-  careerBtn:'pro',
-  secureRoundBtn:'elite',
-  achievementsBtn:'elite'
- };
- const tierNames={starter:'Starter',pro:'Pro',elite:'Elite',family:'Family'};
- const rank={free:0,starter:1,pro:2,elite:3,family:4};
- const tierBenefits={
-  starter:'المهام اليومية الموسعة ومتجر المساعدات',
-  pro:'مسيرة اللاعب وغرف تحدي الأصدقاء',
-  elite:'الجولات الموثقة والإنجازات والتحليلات المتقدمة'
- };
- document.addEventListener('click',ev=>{
-  const btn=ev.target?.closest?.('#missionsBtn,#shopBtn,#friendRoomsBtn,#careerBtn,#secureRoundBtn,#achievementsBtn');
-  if(!btn)return;
-  const tier=requiredTier[btn.id];
-  if(!tier)return;
-  // No client-side flag can grant paid access. All paid features remain locked until server-side billing is implemented.
-  ev.preventDefault();
-  ev.stopImmediatePropagation();
-  const label=tierNames[tier];
-  const feature=tierBenefits[tier];
-  const panel=document.getElementById('commercialPanel');
-  const html=`<div class="pricing-head"><span class="eyebrow">🔒 ميزة ضمن عضوية ${label}</span><h3>الميزة دي محتاجة اشتراك ${label}</h3><p>${feature}</p></div><div class="admin-note"><b>حالة العضوية: Free / غير مشترك</b><p>الاشتراكات والدفع لسه غير مفعّلين. مش هنخصم أي مبلغ، ومش هنفتح ميزة مدفوعة قبل التحقق من الاشتراك من الخادم.</p></div><button class="btn" id="openMembershipPlans">عرض الباقات والأسعار</button><button class="btn secondary" id="closeMembershipGate">رجوع</button>`;
-  if(panel){panel.innerHTML='<div class="commercial-panel">'+html+'</div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
-  document.getElementById('openMembershipPlans')?.addEventListener('click',()=>document.getElementById('plansBtn')?.click());
-  document.getElementById('closeMembershipGate')?.addEventListener('click',()=>{panel?.classList.add('hidden');});
- },true);
-})();
 
-</script>
 </body></html>
