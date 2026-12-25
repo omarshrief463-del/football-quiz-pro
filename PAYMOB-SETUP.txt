@@ -1,4 +1,4 @@
-CURRENT RELEASE NOTICE (v13.3.3)
+CURRENT RELEASE NOTICE (v14.0.0)
 Payments and memberships are disabled. Every currently implemented feature is free. Do not configure Paymob for this release. Checkout and webhook endpoints return HTTP 410. Paymob may be reintroduced in a future release after an explicit decision.
 
 Football Quiz Pro — Paymob setup (Egypt)

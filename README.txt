@@ -1,6 +1,14 @@
-FOOTBALL QUIZ PRO 13.3.5 – FREE ROOM & UI FIX
+FOOTBALL QUIZ PRO 14.0.0 – STABILITY & FREE MODE
 
 Release updates
+- Unified the package and health API release version at 14.0.0.
+- Made the PostgreSQL driver a conditional runtime import: local development can start with JSON storage when DATABASE_URL is absent, while configured PostgreSQL deployments still require the pg package.
+- Advanced the PWA shell cache to v35 so clients refresh the app shell.
+- Kept all player features free; membership checkout and payment webhooks remain disabled.
+- Preserved the 500-question, 20-stage local bank and the separate server question bank.
+- ZIP delivery uses one top-level Football-Quiz-Pro folder.
+
+
 - Friend-room start now reloads and validates the bundled data/questions.json bank at match start, preventing stale/empty database snapshots from producing a 0-question room.
 - Added a leave-room action for every room member; if the host leaves, host control transfers to the next player, and empty rooms are removed.
 - Rebuilt the achievements panel with visible progress totals and a delegated click handler to prevent silent button failures.

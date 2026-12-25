@@ -3,8 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
-const { Pool } = pg;
+// PostgreSQL is required when DATABASE_URL is configured. Keep the local JSON
+// development mode runnable even before dependencies are installed.
+let Pool = null;
+try { const pg = await import('pg'); Pool = pg.default?.Pool || pg.Pool || null; }
+catch (error) { if (process.env.DATABASE_URL) throw new Error(`PostgreSQL driver is required when DATABASE_URL is set: ${error.message}`); console.warn('PostgreSQL driver is unavailable; using local JSON storage.'); }
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const APP_VERSION = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8')).version;
@@ -14,6 +17,7 @@ if (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL) {
   console.error('Startup blocked: DATABASE_URL is required in production.');
   process.exit(1);
 }
+if (process.env.DATABASE_URL && !Pool) throw new Error('PostgreSQL driver is required when DATABASE_URL is set. Run npm install.');
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: true } : undefined, max: Number(process.env.PG_POOL_MAX || 5), connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000 }) : null;
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';

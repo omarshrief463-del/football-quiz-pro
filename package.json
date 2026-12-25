@@ -1,17 +1,18 @@
 {
   "name": "football-quiz-pro",
-  "version": "13.3.5",
+  "version": "14.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
     "check": "node --check server.mjs && node validate.js",
-    "admin:create": "node setup-admin.mjs"
+    "admin:create": "node setup-admin.mjs",
+    "test": "npm run check"
   },
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro: free mode, repaired friend rooms, achievement and verified-round panels, and room exit",
+  "description": "Football Quiz Pro 14.0: free football quiz, friend rooms, verified rounds, career and admin tools",
   "dependencies": {
     "pg": "^8.16.3"
   }
