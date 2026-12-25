@@ -374,7 +374,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v20.0.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v21.0.1 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -776,7 +776,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='21.0.0';
+    const APP_UI_VERSION='21.0.1';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -798,7 +798,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.0',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.0.1',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -833,7 +833,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.0',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=21.0.1',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1019,7 +1019,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
-   {version:'21.0.0',date:'آخر تحديث',tag:'NEW',title:'مركز إحصائيات اللاعب والإنجازات',items:['تجميع إحصائيات التدريب المحلية والنتائج الموثقة في لوحة واحدة.','إضافة عرض المستوى ونسبة التقدم للخبرة وسجل أحدث الجولات الموثقة.','توسيع سجل الإنجازات وربط إنجازات الجولات الموثقة بتحقق الخادم.','توضيح الفرق بين التقدم المحلي على الجهاز والنتائج الموثقة على الحساب.']},
+   {version:'21.0.1',date:'تحديث توحيد',tag:'FIX',title:'توحيد الإصدار والتحقق من بنك الأسئلة',items:['توحيد رقم الإصدار الظاهر في واجهة التطبيق مع الخادم وبيانات الحزمة.','إظهار رقم الإصدار 21.0.1 في تذييل الموقع وسجل التحديثات.','الحفاظ على بنك المراحل المحلي: 500 سؤال موزعة على 20 مرحلة.','الحفاظ على بنك الخادم: 550 سؤالاً لغرف الأصدقاء والجولات التي تستخدم بيانات الخادم.']},
    {version:'20.0.0',date:'آخر تحديث',tag:'NEW',title:'بطولات الأصدقاء بنظام خروج المغلوب',items:['إنشاء بطولة خاصة من 4 أو 8 لاعبين بكود دعوة.','قرعة تلقائية ومباريات server-authoritative حتى النهائي.','أسئلة ونتائج لكل مواجهة، وجدول أدوار وإعلان البطل.','كسر التعادل بعدد الإجابات الصحيحة ثم قرعة عادلة عند استمرار التعادل.']},
    {version:'19.0.0',date:'سابقاً',tag:'NEW',title:'كأس الأسبوع ونظام المنافسة',items:['إضافة كأس أسبوعي يتجدد تلقائياً كل أسبوع بهدف 30 إجابة صحيحة.','منح 250 نقطة إضافية مرة واحدة عند إكمال كأس الأسبوع.','ربط تقدم الكأس ببيانات تقدم اللاعب ومزامنتها مع الحساب.']},
    {version:'18.2.2',date:'إصدار سابق',tag:'NEW',title:'سجل التحديثات داخل التطبيق',items:['إضافة صفحة «إيه الجديد؟» للوصول السريع إلى تفاصيل آخر التحديثات.','إضافة سجل للإصدارات الأخيرة حتى تعرف ما الذي تغيّر دون الرجوع للمحادثات.']},
@@ -1027,7 +1027,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
    {version:'18.2.0',date:'قبل الإصدار السابق',title:'سجل المشتريات',items:['إضافة سجل لآخر عمليات الشراء مع حالة العملية وتاريخها.','عرض قيمة وكمية العملية، مع ملخص رصيد المساعدات والعملات.']},
    {version:'18.1.3',date:'إصدار سابق',title:'مزامنة المحفظة داخل اللعب',items:['تحسين مزامنة رصيد المساعدات والعملات بين المتجر وشاشة اللعب.']}
   ];
-  panel.innerHTML='<div class="commercial-panel" dir="rtl"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="eyebrow">FOOTBALL QUIZ PRO</span><h3 style="margin:5px 0">🆕 إيه الجديد في التحديثات؟</h3><p class="muted">كل إصدار وأهم الإضافات والتعديلات اللي نزلت فيه.</p></div><span class="pill">الإصدار الحالي 21.0.0</span></div><div class="admin-grid" style="margin-top:14px">'+releases.map((r,i)=>'<article class="admin-note" style="text-align:right"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>الإصدار '+r.version+'</b><small class="muted">'+r.date+'</small></div><h4 style="margin:9px 0">'+r.title+(r.tag?' <span class="pill">'+r.tag+'</span>':'')+'</h4><ul style="padding-right:20px;margin:8px 0">'+r.items.map(x=>'<li style="margin:6px 0">'+x+'</li>').join('')+'</ul></article>').join('')+'</div><button class="btn secondary" id="fqpCloseChangelog" type="button" style="margin-top:12px">إغلاق</button></div>';
+  panel.innerHTML='<div class="commercial-panel" dir="rtl"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="eyebrow">FOOTBALL QUIZ PRO</span><h3 style="margin:5px 0">🆕 إيه الجديد في التحديثات؟</h3><p class="muted">كل إصدار وأهم الإضافات والتعديلات اللي نزلت فيه.</p></div><span class="pill">الإصدار الحالي 21.0.1</span></div><div class="admin-grid" style="margin-top:14px">'+releases.map((r,i)=>'<article class="admin-note" style="text-align:right"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>الإصدار '+r.version+'</b><small class="muted">'+r.date+'</small></div><h4 style="margin:9px 0">'+r.title+(r.tag?' <span class="pill">'+r.tag+'</span>':'')+'</h4><ul style="padding-right:20px;margin:8px 0">'+r.items.map(x=>'<li style="margin:6px 0">'+x+'</li>').join('')+'</ul></article>').join('')+'</div><button class="btn secondary" id="fqpCloseChangelog" type="button" style="margin-top:12px">إغلاق</button></div>';
   panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});
   document.getElementById('fqpCloseChangelog')?.addEventListener('click',()=>panel.classList.add('hidden'));
  };

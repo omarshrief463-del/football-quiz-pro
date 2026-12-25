@@ -1,3 +1,18 @@
+Football Quiz Pro 21.0.1 — VERSION ALIGNMENT & QUESTION BANK VALIDATION
+
+FIX: Unified the current release number across package.json, manifest.webmanifest, the visible site footer, the in-app release history, and the API version source.
+FIX: Service Worker shell cache advanced to fqp-shell-v66 so installed clients can fetch the updated interface.
+FIX: Added automated validation for the server-side question bank and confirmed that questions.json and data/questions.json are identical.
+Question bank clarification:
+- Local stage game: 500 unique questions, arranged into 20 stages of 25 questions each (validated by validate.js).
+- Server-side modes: 550 unique questions for server-backed rooms/rounds (550 total, including 50 additional server questions; validated by validate-server-bank.mjs).
+These are two separate pools by design; 500 and 550 are not competing totals for the same bank.
+Preserves existing accounts, Google OAuth, Paymob, AdSense, progress, game modes, admin tools, and configuration files.
+
+Football Quiz Pro 21.0.0 — Player Analytics & Achievement Hub
+NEW: Unified player analytics for local practice and server-verified results, with level/XP progress, recent verified rounds, and expanded achievement tracking.
+Preserves the separate 500-question local stage bank and 550-question server-side bank.
+
 Football Quiz Pro 20.0.0 — Friends Knockout Tournaments
 
 NEW: Private 4/8-player knockout tournaments with invite codes, server-owned match questions and scoring, automatic bracket progression, and a champion result. Tie-break: correct answers, then a fair random draw if still tied.

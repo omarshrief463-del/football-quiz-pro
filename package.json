@@ -1,18 +1,18 @@
 {
   "name": "football-quiz-pro",
-  "version": "21.0.0",
+  "version": "21.0.1",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node validate.js",
+    "check": "node --check server.mjs && node validate.js && node validate-server-bank.mjs",
     "admin:create": "node setup-admin.mjs",
     "test": "npm run check"
   },
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 21.0.0: Player Analytics & Achievement Hub",
+  "description": "Football Quiz Pro 21.0.1: Version Alignment & Question Bank Validation",
   "dependencies": {
     "pg": "^8.16.3"
   }
