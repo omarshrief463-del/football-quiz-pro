@@ -263,6 +263,15 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 .hero-sub #blitzStart{border-color:#7ce7c2;background:linear-gradient(135deg,#1c554c,#173b4a);font-weight:900}
 </style>
 
+<style>
+/* 17.1 Account menu organization refresh */
+#home>.toolbar{display:none}#home>.toolbar.open{display:flex;flex-direction:column;gap:14px;margin:14px 0 24px;padding:clamp(13px,3vw,20px);border:1px solid #34496f;border-radius:24px;background:linear-gradient(150deg,#111d36f5,#0d1629f5);box-shadow:0 18px 44px #0005}
+.account-menu-head{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 13px;border-bottom:1px solid #ffffff14}.account-menu-head h3{margin:4px 0;font-size:19px;color:#f4f7ff}.account-menu-head p{margin:0;color:#aab9d4;font-size:12px}.account-menu-kicker{font-size:10px;color:#64ead9;font-weight:800}.account-menu-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#55ead51a;border:1px solid #55ead544;font-size:24px}
+.account-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.account-quick .btn{min-height:52px;font-size:12px;border-color:#4a638c;background:linear-gradient(135deg,#203454,#172641)}
+.account-menu-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.account-group{min-width:0;padding:12px;border:1px solid #2d4166;border-radius:17px;background:#ffffff05}.account-group h4{font-size:12px;margin:0 0 10px;color:#cfe0ff}.account-group-grid{display:grid;grid-template-columns:1fr;gap:7px}.account-group .btn{min-height:43px;text-align:right;justify-content:flex-start;padding:9px 10px;font-size:11px;box-shadow:none;border-radius:11px}.account-reset{width:100%;min-height:42px!important;margin-top:2px;color:#ff9bad!important;border-color:#a74d6577!important;background:#612b3b33!important}
+@media(max-width:520px){.account-menu-groups{grid-template-columns:1fr 1fr;gap:8px}.account-group{padding:10px}.account-group h4{font-size:11px;line-height:1.5}.account-group .btn{font-size:10px;padding:8px 7px;min-height:44px}.account-quick .btn{font-size:11px;min-height:49px}.account-menu-head h3{font-size:17px}}
+@media(max-width:350px){.account-menu-groups{grid-template-columns:1fr}.account-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><img class="brand-mark" src="logo.svg" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
@@ -309,7 +318,17 @@ h2{margin:34px 2px 16px;font-size:20px;letter-spacing:-.2px}h2:before{height:24p
 <div class="fqp-ad-wrap" id="adHomeWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="home"></div></div>
 <div class="fqp-ad-wrap" id="adStagesWrap" aria-label="مساحة إعلانية"><div class="fqp-ad-label">إعلان</div><div class="fqp-ad" data-ad-slot-key="stages"></div></div>
 <h2>رحلة البطولات · اختر مرحلتك</h2><div id="stages"></div><h2>العب على مزاجك · التصنيفات</h2><div class="categories" id="categories"></div>
-<div class="toolbar"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="fqpManualUpdateBtn" type="button">🔄 التحقق من وجود تحديث</button><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button><button class="btn secondary" id="resetBtn" data-danger>إعادة ضبط التقدم</button></div>
+<div class="toolbar" aria-label="قائمة حسابي">
+<div class="account-menu-head"><div><span class="account-menu-kicker">مساحتك الشخصية</span><h3>حسابي وأدوات اللاعب</h3><p>كل اختصاراتك مرتبة في مكان واحد.</p></div><span class="account-menu-mark">👤</span></div>
+<div class="account-quick"><button class="btn secondary" id="accountBtn">🔐 حسابي</button><button class="btn secondary" id="friendRoomsBtn">👥 غرف الأصدقاء</button><button class="btn secondary" id="leaderboardBtn">🏆 الترتيب العالمي</button><button class="btn secondary" id="dailyBtn">🎯 تحدي اليوم</button></div>
+<div class="account-menu-groups">
+<section class="account-group"><h4>🎮 اللعب والتحديات</h4><div class="account-group-grid"><button class="btn secondary" id="secureRoundBtn">🛡️ جولة موثقة</button><button class="btn secondary" id="missionsBtn">📋 المهام اليومية</button></div></section>
+<section class="account-group"><h4>📈 تقدمي وإنجازاتي</h4><div class="account-group-grid"><button class="btn secondary" id="statsBtn">📊 إحصائياتي</button><button class="btn secondary" id="achievementsBtn">🏅 إنجازاتي</button><button class="btn secondary" id="profileBtn">👤 ملفي</button><button class="btn secondary" id="careerBtn">🌟 مسيرتي الكروية</button></div></section>
+<section class="account-group"><h4>🎁 المكافآت والمتجر</h4><div class="account-group-grid"><button class="btn secondary" id="dailyRewardBtn">🎁 مكافأة الدخول</button><button class="btn secondary" id="shopBtn">🛒 متجر المساعدات</button></div></section>
+<section class="account-group"><h4>⚙️ الحساب والتطبيق</h4><div class="account-group-grid"><button class="btn secondary" id="plansBtn">⭐ العضوية</button><button class="btn secondary" id="fqpManualUpdateBtn" type="button">🔄 التحقق من وجود تحديث</button><button class="btn secondary" id="businessBtn">🛠️ مركز المشروع</button></div></section>
+</div>
+<button class="btn secondary account-reset" id="resetBtn" data-danger>إعادة ضبط التقدم</button>
+</div>
 <section id="commercialPanel" class="card hidden" aria-live="polite"></section>
 <div id="statsPanel" class="card hidden"></div><div id="notice" class="toast"></div>
 </section>

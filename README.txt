@@ -1,11 +1,11 @@
-Football Quiz Pro v17.0.0 — WEEKLY CUP + MANUAL UPDATE CHECK
+Football Quiz Pro v17.1.0 — WEEKLY CUP + MANUAL UPDATE CHECK
 ======================================================
 NEW: Weekly tournament with a fixed 10-question set shared by all players during the same UTC week.
 NEW: Saves best weekly score, attempts and earned badge locally on the device; clearly distinguished from the server-verified global leaderboard.
 NEW: Manual “التحقق من وجود تحديث” button checks the Service Worker and API release version, then offers the existing update action when a waiting worker is found.
 FIX: Stronger no-assist detection also watches the hint control and page updates, keeping lifelines hidden during speed mode.
 PWA shell cache advanced to fqp-shell-v50.
-Version: 17.0.0. Existing question bank, accounts, friend rooms, verified rounds, SEO, AdSense, server leaderboard and other features preserved.
+Version: 17.1.0. Existing question bank, accounts, friend rooms, verified rounds, SEO, AdSense, server leaderboard and other features preserved.
 ZIP keeps all files inside one top-level Football-Quiz-Pro folder.
 
 Football Quiz Pro v16.3.0 — DUEL + HISTORY + HARD NO-ASSIST LOCK
