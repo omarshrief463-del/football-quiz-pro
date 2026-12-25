@@ -344,7 +344,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v17.0.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v17.2.1 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -705,26 +705,64 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
+    const APP_UI_VERSION='17.2.1';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
-    const setUpdateStatus=(message)=>{let el=document.getElementById('fqpUpdateStatus');if(!el){el=document.createElement('p');el.id='fqpUpdateStatus';updateButton?.insertAdjacentElement('afterend',el);}if(el)el.textContent=message;};
+    const setUpdateStatus=(message)=>{
+      let el=document.getElementById('fqpUpdateStatus');
+      if(!el){el=document.createElement('p');el.id='fqpUpdateStatus';updateButton?.insertAdjacentElement('afterend',el);}
+      if(el)el.textContent=message;
+    };
+    const hardRefresh=()=>{
+      const url=new URL(location.href);
+      url.searchParams.set('fqp_refresh',String(Date.now()));
+      location.replace(url.toString());
+    };
     window.fqpManualUpdateCheck=async()=>{
-      if(!('serviceWorker' in navigator)){setUpdateStatus('التحديث التلقائي غير مدعوم في هذا المتصفح.');return;}
-      if(!registration){setUpdateStatus('جاري تجهيز فاحص التحديثات...');try{registration=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('./sw.js');}catch(e){setUpdateStatus('تعذر الاتصال بخدمة التحديث. تحقق من اتصال الإنترنت.');return;}}
-      setUpdateStatus('جاري البحث عن إصدار جديد...');
+      if(!('serviceWorker' in navigator)){setUpdateStatus('جاري تحديث الصفحة...');hardRefresh();return;}
+      updateButton&&(updateButton.disabled=true);
+      setUpdateStatus('جاري الاتصال بالخادم وفحص ملفات التحديث...');
       try{
+        registration=registration||await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('./sw.js');
         await registration.update();
         let serverVersion='';
-        try{const response=await fetch('./api/health',{cache:'no-store'});if(response.ok){const info=await response.json();serverVersion=String(info.version||'');}}catch{}
-        if(registration.waiting){setUpdateStatus(serverVersion?'تم العثور على تحديث للإصدار '+serverVersion+'. اضغط «تحديث الآن».':'تم العثور على تحديث جديد. اضغط «تحديث الآن».');showNotice();return;}
-        if(registration.installing){setUpdateStatus('تم العثور على ملفات تحديث؛ انتظر لحظات ثم اضغط للتحقق مرة أخرى.');return;}
-        if(serverVersion && serverVersion!=='17.0.0'){setUpdateStatus('الخادم يعرض الإصدار '+serverVersion+'؛ قد يحتاج النشر إلى المزامنة.');return;}
-        setUpdateStatus('أنت تستخدم أحدث إصدار متاح حالياً ✓');
-      }catch(error){setUpdateStatus('تعذر التحقق الآن. افحص اتصال الإنترنت وحاول مرة أخرى.');}
+        try{
+          const response=await fetch('./api/health?check='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+          if(response.ok){const info=await response.json();serverVersion=String(info.version||'');}
+        }catch{}
+        if(registration.waiting){
+          setUpdateStatus('تم تنزيل تحديث جديد'+(serverVersion?' · الإصدار '+serverVersion:'')+'، جاري تطبيقه...');
+          registration.waiting.postMessage({type:'SKIP_WAITING'});
+          return;
+        }
+        if(registration.installing){
+          setUpdateStatus('تم العثور على تحديث. جاري تجهيزه، انتظر لحظات...');
+          const worker=registration.installing;
+          worker.addEventListener('statechange',()=>{
+            if(worker.state==='installed' && registration.waiting){
+              setUpdateStatus('تم تجهيز التحديث، جاري تطبيقه...');
+              registration.waiting.postMessage({type:'SKIP_WAITING'});
+            }
+          });
+          return;
+        }
+        if(serverVersion && serverVersion!==APP_UI_VERSION){
+          setUpdateStatus('الخادم لديه الإصدار '+serverVersion+' والتطبيق يعرض '+APP_UI_VERSION+'؛ جاري تحديث الصفحة...');
+          hardRefresh();
+          return;
+        }
+        setUpdateStatus('لم يظهر إصدار أحدث. جاري تحديث الصفحة للتأكد من تحميل آخر نسخة...');
+        hardRefresh();
+      }catch(error){
+        setUpdateStatus('تعذر فحص التحديث الآن. سنحاول تحميل الصفحة من الخادم مباشرة...');
+        setTimeout(hardRefresh,700);
+      }finally{
+        setTimeout(()=>{if(updateButton)updateButton.disabled=false;},1200);
+      }
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js');
+      registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -733,22 +771,22 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
           if(worker.state==='installed' && navigator.serviceWorker.controller) showNotice();
         });
       });
-      const checkForUpdate=()=>{ if(document.visibilityState==='visible') registration.update().catch(()=>{}); };
+      const checkForUpdate=()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{});};
       checkForUpdate();
       window.addEventListener('focus',checkForUpdate);
       document.addEventListener('visibilitychange',checkForUpdate);
-      setInterval(checkForUpdate, 60*60*1000);
-    }catch(error){ console.warn('PWA update check failed:',error); }
+      setInterval(checkForUpdate,30*60*1000);
+    }catch(error){console.warn('PWA update check failed:',error);}
     document.getElementById('fqpUpdateLater')?.addEventListener('click',hideNotice);
     document.getElementById('fqpUpdateNow')?.addEventListener('click',()=>{
       const waiting=registration?.waiting;
-      if(waiting){ waiting.postMessage({type:'SKIP_WAITING'}); }
-      else { location.reload(); }
+      if(waiting){waiting.postMessage({type:'SKIP_WAITING'});}
+      else{hardRefresh();}
     });
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(refreshing)return;
       refreshing=true;
-      location.reload();
+      hardRefresh();
     });
   });
 }
