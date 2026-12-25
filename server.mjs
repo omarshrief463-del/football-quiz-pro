@@ -61,7 +61,7 @@ if (pool) {
   const result = await pool.query('SELECT payload FROM fqp_state WHERE id=1');
   dbState = result.rows[0]?.payload || null;
   if (!dbState) {
-    dbState = { users: await readJson('users.json', []), questions: await readJson('questions.json', []), progress: await readJson('progress.json', {}), secureResults: await readJson('secure-results.json', []), economy: await readJson('economy.json', {}) };
+    dbState = { users: await readJson('users.json', []), questions: await readJson('questions.json', []), progress: await readJson('progress.json', {}), secureResults: await readJson('secure-results.json', []), economy: await readJson('economy.json', {}), payments: await readJson('payments.json', {orders:{},events:[],processedTransactions:{}}) };
     await pool.query('INSERT INTO fqp_state(id,payload) VALUES(1,$1::jsonb) ON CONFLICT(id) DO NOTHING',[JSON.stringify(dbState)]);
   }
   console.log('PostgreSQL storage enabled.');
@@ -69,7 +69,7 @@ if (pool) {
 async function persistState() {
   if (!pool) return;
   // One serialized write lane prevents simultaneous API requests from persisting stale snapshots.
-  dbState = { users, questions, progress, secureResults, economy };
+  dbState = { users, questions, progress, secureResults, economy, payments: paymentStore };
   await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]);
 }
 async function writeJson(name, value) {
@@ -104,10 +104,13 @@ const questions = Array.isArray(questionsRaw) ? questionsRaw : [];
 const progress = isRecord(progressRaw) ? progressRaw : {};
 const secureResults = Array.isArray(secureResultsRaw) ? secureResultsRaw : [];
 const economy = isRecord(economyRaw) ? economyRaw : {};
-const paymentStore = await readJson('payments.json', {orders:{}, events:[]});
+const paymentStore = dbState?.payments && typeof dbState.payments === 'object' ? dbState.payments : await readJson('payments.json', {orders:{},events:[],processedTransactions:{}});
+paymentStore.orders ||= {}; paymentStore.events ||= []; paymentStore.processedTransactions ||= {};
+let paymentWebhookQueue = Promise.resolve();
 const PAYMOB_BASE=(process.env.PAYMOB_BASE_URL||'https://accept.paymob.com').replace(/\/$/,'');
 const PAID_PLANS={starter:{monthly:39,annual:399,rank:1},pro:{monthly:79,annual:799,rank:2},elite:{monthly:149,annual:1499,rank:3},family:{monthly:229,annual:2299,rank:4}};
-async function savePaymentStore(){const f=path.join(DATA,'payments.json'),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(paymentStore,null,2),{mode:0o600});await fs.rename(tmp,f);}
+async function savePaymentStore(){ if(pool){ dbState={users,questions,progress,secureResults,economy,payments:paymentStore}; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(dbState)]); return; } const f=path.join(DATA,'payments.json'),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(paymentStore,null,2),{mode:0o600});await fs.rename(tmp,f); }
+async function savePurchaseState(){ if(pool){ dbState={users,questions,progress,secureResults,economy,payments:paymentStore}; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(dbState)]); return; } const writes=[['economy.json',economy],['payments.json',paymentStore]]; for(const [name,value] of writes){const f=path.join(DATA,name),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(value,null,2),{mode:0o600});await fs.rename(tmp,f);} }
 function validPaymobHmac(obj,received){
  const vals=[obj.amount_cents,obj.created_at,obj.currency,obj.error_occured,obj.has_parent_transaction,obj.id,obj.integration_id,obj.is_3d_secure,obj.is_auth,obj.is_capture,obj.is_refunded,obj.is_standalone_payment,obj.is_voided,obj.order?.id,obj.owner,obj.pending,obj.source_data?.pan,obj.source_data?.sub_type,obj.source_data?.type,obj.success];
  if(!process.env.PAYMOB_HMAC_SECRET||!received||vals.some(v=>v===undefined))return false;
@@ -137,7 +140,7 @@ async function saveEconomy() {
   let release; economyQueue = new Promise(resolve => { release = resolve; });
   await previous;
   try {
-    if (pool) { dbState = { users, questions, progress, secureResults, economy }; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]); }
+    if (pool) { dbState = { users, questions, progress, secureResults, economy, payments: paymentStore }; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]); }
     else { const target=path.join(DATA,'economy.json'), tmp=`${target}.${process.pid}.${crypto.randomUUID()}.tmp`; await fs.writeFile(tmp,JSON.stringify(economy,null,2),{mode:0o600}); await fs.rename(tmp,target); }
   } finally { release(); }
 }
@@ -216,7 +219,7 @@ const server = http.createServer(async (req, res) => {
     const route = url.pathname;
     const user = sessionUser(req);
     // Reject cross-site state-changing browser requests (CSRF protection).
-    if (['POST','PUT','PATCH','DELETE'].includes(req.method)) {
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method) && route !== '/api/paymob/webhook') {
       const origin = req.headers.origin;
       if (origin) { try { if (new URL(origin).host !== req.headers.host) return json(res, 403, { error: 'مصدر الطلب غير مسموح' }); } catch { return json(res, 403, { error: 'مصدر الطلب غير صالح' }); } }
       if (!origin && req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'تم رفض طلب عابر للمواقع' });
@@ -316,10 +319,77 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && route === '/api/logout') { const u = sessionUser(req); if (u) { const token = (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith('fqp_session='))?.slice(12); if(token) sessions.delete(token); for (const [id, round] of secureRounds) if (round.userId === u.id) secureRounds.delete(id); } clearCookie(res); return json(res, 200, { ok: true }); }
     if (req.method === 'GET' && route === '/api/questions') return json(res, 200, { questions: questions.map(({id,question,options,category,difficulty})=>({id,question,options,category,difficulty})) });
-    if(req.method==='POST'&&route==='/api/paymob/webhook') return json(res,503,{error:'بوابة الدفع قيد تجهيز التكامل النهائي؛ لم يتم اعتماد أي دفعة.'});
-    if(req.method==='GET'&&route==='/api/membership/plans') return json(res,200,{currency:'EGP',billingEnabled:false,mode:'test_setup',notice:'الأسعار معروضة للتجربة فقط. الدفع لم يُفعّل بعد.',plans:[{id:'free',name:'مجاني',monthly:0,annual:0,features:['كل المراحل الأساسية','غرف الأصدقاء','الجولات الموثقة']},{id:'starter',name:'Starter',monthly:39,annual:399,features:['بدون إعلانات','مكافآت إضافية','شارة Starter']},{id:'pro',name:'Pro',monthly:79,annual:799,features:['كل مزايا Starter','مساعدات شهرية','إحصائيات متقدمة']},{id:'elite',name:'Elite',monthly:149,annual:1499,features:['كل مزايا Pro','مظهر Elite','مكافآت موسعة']},{id:'family',name:'Family',monthly:229,annual:2299,features:['كل مزايا Elite','مزايا حتى 4 حسابات'] }],products:[{id:'hints3',name:'3 مساعدات',price:15,kind:'hints',quantity:3},{id:'hints10',name:'10 مساعدات',price:39,kind:'hints',quantity:10},{id:'coins500',name:'500 عملة',price:19,kind:'coins',quantity:500},{id:'coins1500',name:'1500 عملة',price:49,kind:'coins',quantity:1500}]});
-    if(req.method==='GET'&&route==='/api/membership/me'){if(!requireAuth(user,res))return;return json(res,200,{membership:{plan:'free',status:'free',expiresAt:null},purchases:[]});}
-    if(req.method==='POST'&&route==='/api/membership/checkout'){if(!requireAuth(user,res))return;const b=await body(req);const catalog={starter:{monthly:39,annual:399},pro:{monthly:79,annual:799},elite:{monthly:149,annual:1499},family:{monthly:229,annual:2299},hints3:{price:15},hints10:{price:39},coins500:{price:19},coins1500:{price:49}};const item=catalog[String(b.itemId||'')];if(!item)return json(res,400,{error:'المنتج غير معروف'});return json(res,503,{error:'تم تجهيز كتالوج المتجر، لكن إنشاء جلسة Paymob لم يُفعّل بعد. يلزم استكمال تكامل بوابة الدفع واختبار إشعار HMAC قبل قبول أي أموال.',billingEnabled:false,required:'PAYMOB_IFRAME_ID'});} 
+    if (req.method === 'POST' && route === '/api/paymob/webhook') {
+      const payload = await body(req), obj = payload?.obj;
+      const receivedHmac = url.searchParams.get('hmac') || payload?.hmac;
+      if (!obj || !validPaymobHmac(obj, receivedHmac)) return json(res, 403, { error: 'توقيع إشعار الدفع غير صالح' });
+      if (obj.success !== true || obj.pending !== false || obj.error_occured === true || obj.is_voided === true || obj.is_refunded === true) return json(res, 200, { received: true, accepted: false });
+      const orderId = String(obj.order?.id ?? '');
+      const merchantRef = String(obj.order?.merchant_order_id ?? obj.order?.special_reference ?? obj.special_reference ?? '');
+      const order = Object.values(paymentStore.orders).find(o => o && (o.reference === merchantRef || o.paymobOrderId === orderId || (orderId && String(o.paymobOrderId) === orderId)));
+      if (!order) return json(res, 404, { error: 'طلب الدفع غير موجود' });
+      if (String(obj.currency || '').toUpperCase() !== 'EGP' || Number(obj.amount_cents) !== order.amountCents || Number(obj.integration_id) !== Number(process.env.PAYMOB_INTEGRATION_ID)) return json(res, 400, { error: 'بيانات المعاملة لا تطابق الطلب' });
+      const transactionId = String(obj.id || '');
+      if (!transactionId) return json(res, 400, { error: 'رقم المعاملة غير موجود' });
+      const previousPayment = paymentWebhookQueue;
+      let releasePayment; paymentWebhookQueue = new Promise(resolve => { releasePayment = resolve; });
+      await previousPayment;
+      try {
+        if (paymentStore.processedTransactions[transactionId] || order.status === 'paid') return json(res, 200, { received: true, duplicate: true });
+        order.status = 'paid'; order.transactionId = transactionId; order.paidAt = new Date().toISOString();
+        if (order.kind === 'hints' || order.kind === 'coins') {
+          const account = economyAccount(order.userId);
+          if (order.kind === 'hints') account.hints += order.quantity;
+          if (order.kind === 'coins') account.coins += order.quantity;
+        }
+        paymentStore.processedTransactions[transactionId] = { orderId: order.reference, processedAt: new Date().toISOString() };
+        order.grantedAt = new Date().toISOString();
+        paymentStore.events.push({ type: 'payment_succeeded', transactionId, orderId: order.reference, at: new Date().toISOString() });
+        await savePurchaseState();
+        return json(res, 200, { received: true, accepted: true });
+      } finally { releasePayment(); }
+    }
+    if (req.method === 'GET' && route === '/api/membership/plans') {
+      const billingEnabled = !!(process.env.PAYMOB_SECRET_KEY && process.env.PAYMOB_PUBLIC_KEY && process.env.PAYMOB_HMAC_SECRET && process.env.PAYMOB_INTEGRATION_ID && process.env.APP_URL);
+      return json(res, 200, { currency:'EGP', billingEnabled, mode:'test', notice: billingEnabled ? 'الدفع يعمل في وضع الاختبار. لا تستخدم بيانات بطاقة حقيقية.' : 'أضف إعدادات Paymob المطلوبة في الاستضافة لتفعيل الدفع التجريبي.', plans:[{id:'free',name:'مجاني',monthly:0,annual:0,features:['كل المراحل الأساسية','غرف الأصدقاء','الجولات الموثقة']},{id:'starter',name:'Starter',monthly:39,annual:399,features:['بدون إعلانات','مكافآت إضافية','شارة Starter']},{id:'pro',name:'Pro',monthly:79,annual:799,features:['كل مزايا Starter','مساعدات شهرية','إحصائيات متقدمة']},{id:'elite',name:'Elite',monthly:149,annual:1499,features:['كل مزايا Pro','مظهر Elite','مكافآت موسعة']},{id:'family',name:'Family',monthly:229,annual:2299,features:['كل مزايا Elite','اشتراك واحد للعائلة؛ مشاركة الحسابات غير مفعّلة بعد']}],products:[{id:'hints3',name:'3 مساعدات',price:15,kind:'hints',quantity:3},{id:'hints10',name:'10 مساعدات',price:39,kind:'hints',quantity:10},{id:'coins500',name:'500 عملة',price:19,kind:'coins',quantity:500},{id:'coins1500',name:'1500 عملة',price:49,kind:'coins',quantity:1500}] });
+    }
+    if (req.method === 'GET' && route === '/api/membership/me') {
+      if (!requireAuth(user,res)) return;
+      const purchases = Object.values(paymentStore.orders).filter(o => o && o.userId === user.id).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const now = Date.now();
+      const memberships = purchases.filter(o => o.status === 'paid' && o.kind === 'membership').map(o => ({...o, expiresAt: o.expiresAt || new Date(new Date(o.paidAt).getTime() + (o.duration === 'annual' ? 365 : 30)*86400000).toISOString()}));
+      const active = memberships.filter(o => Date.parse(o.expiresAt) > now).sort((a,b) => Date.parse(b.expiresAt)-Date.parse(a.expiresAt))[0];
+      return json(res,200,{membership:active?{plan:active.itemId,status:'active',expiresAt:active.expiresAt}:{plan:'free',status:'free',expiresAt:null},purchases:purchases.map(o=>({itemId:o.itemId,name:o.name,amount:o.amount,status:o.status,createdAt:o.createdAt,paidAt:o.paidAt||null}))});
+    }
+    if (req.method === 'POST' && route === '/api/membership/checkout') {
+      if (!requireAuth(user,res)) return;
+      if (!rateLimit(req,'membership-checkout',8,10*60*1000)) return json(res,429,{error:'طلبات دفع كثيرة؛ حاول بعد قليل'});
+      const b = await body(req), itemId = String(b.itemId || ''), duration = b.duration === 'annual' ? 'annual' : 'monthly';
+      const plans = {starter:{name:'Starter',monthly:39,annual:399,kind:'membership'},pro:{name:'Pro',monthly:79,annual:799,kind:'membership'},elite:{name:'Elite',monthly:149,annual:1499,kind:'membership'},family:{name:'Family',monthly:229,annual:2299,kind:'membership'}};
+      const products = {hints3:{name:'3 مساعدات',price:15,kind:'hints',quantity:3},hints10:{name:'10 مساعدات',price:39,kind:'hints',quantity:10},coins500:{name:'500 عملة',price:19,kind:'coins',quantity:500},coins1500:{name:'1500 عملة',price:49,kind:'coins',quantity:1500}};
+      const item = plans[itemId] || products[itemId];
+      if (!item) return json(res,400,{error:'المنتج غير معروف'});
+      const amount = item.kind === 'membership' ? item[duration] : item.price;
+      let phone = String(b.phone || '').replace(/[\s()-]/g,'');
+      if (/^01[0125]\d{8}$/.test(phone)) phone = '+20' + phone.slice(1);
+      else if (/^201[0125]\d{8}$/.test(phone)) phone = '+' + phone;
+      if (!/^\+201[0125]\d{8}$/.test(phone)) return json(res,400,{error:'اكتب رقم موبايل مصري صحيح مثل 01xxxxxxxxx'});
+      const required = ['PAYMOB_SECRET_KEY','PAYMOB_PUBLIC_KEY','PAYMOB_HMAC_SECRET','PAYMOB_INTEGRATION_ID','APP_URL'];
+      if (required.some(k => !process.env[k])) return json(res,503,{error:'إعدادات Paymob غير مكتملة على الاستضافة',billingEnabled:false});
+      const reference = `FQP-${crypto.randomUUID()}`;
+      const names = String(user.name || 'Football Quiz User').trim().split(/\s+/), firstName = (names[0] || 'Football').slice(0,50), lastName = (names.slice(1).join(' ') || 'Quiz').slice(0,50);
+      const appUrl = process.env.APP_URL.replace(/\/$/,'');
+      const paymobPayload = {amount:Math.round(amount*100),currency:'EGP',payment_methods:[Number(process.env.PAYMOB_INTEGRATION_ID)],items:[{name:item.name,amount:Math.round(amount*100),description:`Football Quiz Pro ${item.name}`,quantity:1}],billing_data:{apartment:'NA',email:user.email,first_name:firstName,last_name:lastName,street:'NA',building:'NA',floor:'NA',phone_number:phone,shipping_method:'NA',postal_code:'00000',city:'Alexandria',country:'EG',state:'Alexandria'},special_reference:reference,notification_url:`${appUrl}/api/paymob/webhook`,redirection_url:`${appUrl}/?payment=return`};
+      let paymobResponse, paymobData;
+      try { paymobResponse = await fetch(`${PAYMOB_BASE}/v1/intention/`,{method:'POST',headers:{Authorization:`Token ${process.env.PAYMOB_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(paymobPayload),signal:AbortSignal.timeout(20000)}); paymobData = await paymobResponse.json(); }
+      catch { return json(res,502,{error:'تعذر الاتصال ببوابة Paymob؛ لم يتم إنشاء طلب دفع'}); }
+      if (!paymobResponse.ok || !paymobData?.client_secret) return json(res,502,{error:'Paymob رفض إنشاء عملية الدفع. راجع Test Integration ID ومفاتيح الاختبار.',providerStatus:paymobResponse.status});
+      const order = {reference,userId:user.id,itemId,name:item.name,kind:item.kind,duration:item.kind==='membership'?duration:null,quantity:item.quantity||1,amount,amountCents:Math.round(amount*100),currency:'EGP',phone,status:'pending',paymobIntentionId:String(paymobData.id||''),paymobOrderId:String(paymobData.intention_order_id||paymobData.order_id||''),createdAt:new Date().toISOString()};
+      paymentStore.orders[reference] = order;
+      try { await savePaymentStore(); } catch { delete paymentStore.orders[reference]; return json(res,500,{error:'تعذر حفظ طلب الدفع بأمان؛ لم يتم تحويلك إلى الدفع'}); }
+      const checkoutUrl = `${PAYMOB_BASE}/unifiedcheckout/?publicKey=${encodeURIComponent(process.env.PAYMOB_PUBLIC_KEY)}&clientSecret=${encodeURIComponent(paymobData.client_secret)}`;
+      return json(res,200,{ok:true,checkout_url:checkoutUrl,reference,status:'pending',amount,currency:'EGP'});
+    }
 
 
     // Server-authoritative rounds: correct answers never leave the server before submission.

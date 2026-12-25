@@ -1,18 +1,16 @@
-Football Quiz Pro 18.0.0 - Paymob Test Setup
+Football Quiz Pro 18.1.0 — Paymob Test Checkout
 
-The store catalogue and membership pricing are present, but checkout is intentionally NOT enabled yet.
-No payment is accepted and no paid entitlement or wallet credit is granted in this release.
+Required Bonto environment variables (never place secrets in the ZIP or frontend):
+PAYMOB_BASE_URL=https://accept.paymob.com
+PAYMOB_PUBLIC_KEY=<Paymob test public key>
+PAYMOB_SECRET_KEY=<Paymob test secret key>
+PAYMOB_HMAC_SECRET=<Paymob test HMAC secret>
+PAYMOB_INTEGRATION_ID=<numeric test card integration ID>
+APP_URL=https://football-quiz-pro.bonto.page
 
-Configured environment variables:
-PAYMOB_BASE_URL
-PAYMOB_PUBLIC_KEY
-PAYMOB_SECRET_KEY
-PAYMOB_HMAC_SECRET
-PAYMOB_INTEGRATION_ID
-APP_URL
+Use TEST credentials and a TEST integration only. Never use real card data in test mode.
+The browser creates a pending checkout session; purchases are granted only after the server verifies Paymob's HMAC-signed transaction webhook and matches amount, currency, integration, and order reference. The redirect back to the site does not activate purchases.
 
-Before enabling checkout, the server integration must be completed and verified against the current Paymob account/API version, including the hosted checkout/iframe configuration (PAYMOB_IFRAME_ID may be required), server-side payment status verification, HMAC validation, amount/currency/order ownership checks, idempotency, and durable order storage. Never put secret keys in frontend code or commit them to Git.
+After deployment, check GET /api/membership/plans and confirm billingEnabled=true. Then use Paymob test cards from your Paymob dashboard/documentation. Confirm that a successful test transaction updates GET /api/membership/me and wallet balances. A failed or unsigned callback must never grant a purchase.
 
-The GET /api/membership/plans endpoint returns the catalogue with billingEnabled=false and mode=test_setup. POST /api/membership/checkout intentionally returns HTTP 503 until the verified Paymob flow is implemented. The webhook endpoint does not grant purchases.
-
-All prices are proposed EGP test catalogue values only and are not a live offer until checkout, legal terms, refund policy, and tax/business requirements are reviewed.
+Family currently provides one subscription only; separate family seats/invitations are not implemented. This integration is TEST-mode and must receive full end-to-end testing before any live payments are enabled.

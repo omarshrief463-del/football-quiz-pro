@@ -344,7 +344,7 @@ body.fqp-compact .card,body.fqp-compact .account-group{padding:10px}
 <div class="progress"><span id="bar"></span></div><div class="muted" id="meta"></div><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div><button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v18.0.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v18.1.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -705,7 +705,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='18.0.0';
+    const APP_UI_VERSION='18.1.0';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -727,7 +727,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=18.0.0',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=18.1.0',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -762,7 +762,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=18.0.0',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=18.1.0',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1001,18 +1001,40 @@ document.getElementById('shareResult').addEventListener('click',async e=>{
 <script src="v16.js"></script>
 
 <script>
-// v18.0.0 paid-store catalogue. Purchases remain safely disabled until the verified Paymob checkout is completed.
+// v18.1.0 · Paymob test checkout. Payment activation is server-webhook only.
 (()=>{
  const panel=document.getElementById('commercialPanel');
  const showStore=html=>{if(!panel)return;panel.innerHTML='<div class="commercial-panel">'+html+'</div>';panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>Number(n||0).toLocaleString('ar-EG')+' ج.م';
  async function loadCatalog(){const r=await fetch('/api/membership/plans',{cache:'no-store'});if(!r.ok)throw Error('تعذر تحميل المتجر');return r.json();}
+ const buyButton=(id,label,duration='monthly',enabled=true)=>`<button class="btn ${enabled?'primary':'secondary'}" data-fqp-buy="${esc(id)}" data-duration="${duration}" ${enabled?'':'disabled'}>${esc(label)}</button>`;
+ function storeMarkup(d,mode){
+  const header=`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع 18.1</span><h3>⭐ متجر Football Quiz Pro</h3><p class="muted">الدفع بالجنيه المصري عبر Paymob — وضع الاختبار فقط. لن يتم تفعيل أي شراء إلا بعد تأكيد Paymob من الخادم.</p></div><label for="fqpPayPhone">رقم الموبايل المصري لإتمام الدفع</label><input id="fqpPayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="16" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:10px;border:1px solid #52617c;background:#101a30;color:white" />`;
+  const plans=`<h3>⭐ العضويات</h3><div class="admin-grid">${d.plans.filter(x=>x.id!=='free').map(x=>`<article class="plan"><span class="plan-tag">${esc(x.name)}</span><b>${money(x.monthly)}<small>/ شهرياً</small></b><p>${money(x.annual)} سنوياً</p><ul>${x.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><div class="membership-period">${buyButton(x.id,'اشتراك شهري','monthly',d.billingEnabled)}${buyButton(x.id,'اشتراك سنوي','annual',d.billingEnabled)}</div></article>`).join('')}</div>`;
+  const products=`<h3>🛒 باقات المساعدات والعملات</h3><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p>${buyButton(x.id,'شراء الآن','monthly',d.billingEnabled)}</article>`).join('')}</div>`;
+  const note=`<div class="payment-note"><b>${d.billingEnabled?'🧪 Paymob — وضع الاختبار':'⚠️ الدفع غير مفعّل'}</b><p>${esc(d.notice)} لا تدخل بيانات بطاقة حقيقية أثناء الاختبار. باقة Family لا تتضمن حالياً إدارة مقاعد منفصلة لأفراد العائلة.</p></div><p id="fqpCheckoutStatus" class="muted" role="status"></p>`;
+  return header+(mode==='plans'?plans+products:products)+note;
+ }
+ async function openStore(mode){try{const d=await loadCatalog();showStore(storeMarkup(d,mode));}catch(e){showStore(`<h3>تعذر فتح المتجر</h3><p>${esc(e.message)}</p>`);}}
  document.addEventListener('click',async ev=>{
   const plans=ev.target?.closest?.('#plansBtn');
-  if(plans){ev.preventDefault();ev.stopImmediatePropagation();try{const d=await loadCatalog();showStore(`<div class="pricing-head"><span class="eyebrow">NEW · المتجر المدفوع</span><h3>⭐ عضويات Football Quiz Pro</h3><p class="muted">الأسعار بالجنيه المصري. كل الميزات الحالية تظل مجانية؛ لا يتم خصم أي مبلغ في هذه النسخة.</p></div><div class="admin-grid">${d.plans.filter(x=>x.id!=='free').map(x=>`<article class="plan"><span class="plan-tag">${esc(x.name)}</span><b>${money(x.monthly)}<small>/ شهرياً</small></b><p>${money(x.annual)} سنوياً</p><ul>${x.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><button class="btn secondary" disabled>قريباً · دفع تجريبي</button></article>`).join('')}</div><h3>🛒 باقات المتجر</h3><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p><button class="btn secondary" disabled>قريباً · شراء</button></article>`).join('')}</div><div class="payment-note"><b>🧪 وضع الاختبار</b><p>${esc(d.notice)} الدفع غير مفعّل بعد، ولن يتم تفعيل عضوية أو إضافة رصيد قبل استكمال Paymob والتحقق من إشعار الدفع من الخادم.</p></div>`);}catch(e){showStore(`<h3>تعذر فتح المتجر</h3><p>${esc(e.message)}</p>`);}return;}
+  if(plans){ev.preventDefault();ev.stopImmediatePropagation();await openStore('plans');return;}
   const shop=ev.target?.closest?.('#shopBtn');
-  if(shop){ev.preventDefault();ev.stopImmediatePropagation();try{const d=await loadCatalog();showStore(`<h3>🛒 متجر المساعدات والعملات</h3><p class="muted">رصيد العملات والمساعدات المكتسبة باللعب يظل متاحاً مجاناً.</p><div class="admin-grid">${d.products.map(x=>`<article class="admin-note"><b>${esc(x.name)}</b><p>${money(x.price)}</p><button class="btn secondary" disabled>شراء تجريبي غير متاح حالياً</button></article>`).join('')}</div><div class="payment-note"><b>تنبيه</b><p>نعرض الباقات والأسعار فقط الآن. أزرار الدفع ستُفعّل بعد استكمال بوابة Paymob واختبار نجاح وفشل الدفع والإشعار الآمن.</p></div>`);}catch(e){showStore(`<p>${esc(e.message)}</p>`);}return;}
+  if(shop){ev.preventDefault();ev.stopImmediatePropagation();await openStore('shop');return;}
+  const buy=ev.target?.closest?.('[data-fqp-buy]');
+  if(!buy)return;
+  ev.preventDefault();
+  const status=document.getElementById('fqpCheckoutStatus'), phone=document.getElementById('fqpPayPhone')?.value?.trim();
+  if(!phone){if(status)status.textContent='اكتب رقم الموبايل أولاً.';document.getElementById('fqpPayPhone')?.focus();return;}
+  const old=buy.textContent;buy.disabled=true;buy.textContent='جاري إنشاء طلب الدفع…';if(status)status.textContent='نتحقق من الحساب وننشئ جلسة دفع آمنة…';
+  try{
+   const response=await fetch('/api/membership/checkout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({itemId:buy.dataset.fqpBuy,duration:buy.dataset.duration,phone})});
+   const data=await response.json();
+   if(!response.ok||!data.checkout_url)throw new Error(data.error||'تعذر إنشاء جلسة الدفع');
+   if(status)status.textContent='تم إنشاء طلب الدفع. سيتم تحويلك إلى Paymob…';
+   location.assign(data.checkout_url);
+  }catch(error){if(status)status.textContent=error.message||'حدث خطأ أثناء الدفع';buy.disabled=false;buy.textContent=old;}
  },true);
 })();
 </script>
