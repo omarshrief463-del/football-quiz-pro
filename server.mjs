@@ -33,6 +33,23 @@ async function readJson(name, fallback) {
   try { return JSON.parse(await fs.readFile(path.join(DATA, name), 'utf8')); }
   catch (e) { if (e.code === 'ENOENT') return fallback; throw e; }
 }
+// Resolve the question bank from the canonical data folder, with a root-level
+// fallback for deployments that flattened the archive during upload.
+async function readQuestionBank() {
+  const candidates = [path.join(DATA, 'questions.json'), path.join(ROOT, 'questions.json')];
+  for (const file of candidates) {
+    try {
+      const parsed = JSON.parse(await fs.readFile(file, 'utf8'));
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+      console.warn(`Question bank at ${file} is empty or not an array; trying fallback.`);
+    } catch (e) {
+      if (e.code !== 'ENOENT') console.error(`Could not parse question bank ${file}:`, e.message);
+    }
+  }
+  console.error('No usable question bank found. Expected data/questions.json or questions.json.');
+  return [];
+}
+const isValidQuizQuestion = q => !!(q && q.id && typeof q.question === 'string' && q.question.trim() && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === 'string' && x.trim()) && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
 const writeQueues = new Map();
 let dbState = null;
 if (pool) {
@@ -69,7 +86,7 @@ const isRecord = value => value !== null && typeof value === 'object' && !Array.
 const usersRaw = dbState?.users ?? await readJson('users.json', []);
 // Always merge the bundled seed bank with persisted/admin questions. Older deployments
 // may contain an empty, malformed, or stale JSONB question field.
-const bundledQuestionsRaw = await readJson('questions.json', []);
+const bundledQuestionsRaw = await readQuestionBank();
 const persistedQuestionsRaw = Array.isArray(dbState?.questions) ? dbState.questions : [];
 const questionsById = new Map();
 for (const q of (Array.isArray(bundledQuestionsRaw) ? bundledQuestionsRaw : [])) if (q && q.id) questionsById.set(String(q.id), q);
@@ -314,7 +331,7 @@ const server = http.createServer(async (req, res) => {
       // A player can hold only one active round; starting again releases an abandoned attempt.
       for (const [id, active] of secureRounds) if (active.userId === user.id) secureRounds.delete(id);
       if (secureRounds.size >= 5000) return json(res, 503, { error: 'الخادم مشغول حالياً، حاول بعد قليل' });
-      const poolQuestions = questions.filter(q => q && q.id && q.question && Array.isArray(q.options) && q.options.length === 4 && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
+      const poolQuestions = questions.filter(isValidQuizQuestion);
       if (poolQuestions.length < 5) return json(res, 503, { error: 'لا توجد أسئلة كافية لبدء الجولة الآمنة. أضف 5 أسئلة على الأقل من لوحة الإدارة.' });
       const shuffled = [...poolQuestions].sort(() => Math.random() - 0.5).slice(0, Math.min(10, poolQuestions.length));
       const attemptId = crypto.randomUUID();
@@ -410,12 +427,12 @@ const server = http.createServer(async (req, res) => {
         if (room.players.length < 2) return json(res, 409, { error: 'لازم لاعب آخر ينضم قبل البداية' });
         // Re-read the bundled bank when a room starts. This repairs deployments where
         // an old PostgreSQL snapshot or stale runtime state contains an empty question array.
-        const bundledRoomQuestions = await readJson('questions.json', []);
+        const bundledRoomQuestions = await readQuestionBank();
         const mergedRoomQuestions = new Map();
         for (const q of (Array.isArray(bundledRoomQuestions) ? bundledRoomQuestions : [])) if (q?.id) mergedRoomQuestions.set(String(q.id), q);
         for (const q of (Array.isArray(questions) ? questions : [])) if (q?.id) mergedRoomQuestions.set(String(q.id), q);
-        const valid = [...mergedRoomQuestions.values()].filter(q => q && q.id && typeof q.question === 'string' && q.question.trim() && Array.isArray(q.options) && q.options.length === 4 && q.options.every(x => typeof x === 'string' && x.trim()) && new Set(q.options).size === 4 && Number.isInteger(Number(q.answer)) && Number(q.answer) >= 0 && Number(q.answer) < 4);
-        if (valid.length < 5) { console.error(`Friend room question pool too small: ${valid.length} valid / bundled=${Array.isArray(bundledRoomQuestions)?bundledRoomQuestions.length:0} / loaded=${questions.length}`); return json(res, 503, { error: `تعذر تحميل أسئلة الغرفة (${valid.length} سؤال صالح). تأكد من وجود data/questions.json ثم أعد تشغيل التطبيق.` }); }
+        const valid = [...mergedRoomQuestions.values()].filter(isValidQuizQuestion);
+        if (valid.length < 5) { console.error(`Friend room question pool too small: ${valid.length} valid / bundled=${Array.isArray(bundledRoomQuestions)?bundledRoomQuestions.length:0} / loaded=${questions.length}`); return json(res, 503, { error: `بنك الأسئلة غير متاح حالياً (${valid.length} سؤال صالح). تأكد من رفع data/questions.json أو questions.json داخل مجلد المشروع.` }); }
         room.questions = [...valid].sort(() => Math.random() - 0.5).slice(0, Math.min(10, valid.length));
         room.status = 'playing'; room.index = 0; room.startedAt = Date.now(); room.questionStartedAt = Date.now();
         return json(res, 200, { room: roomPublic(room, user.id) });
