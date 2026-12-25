@@ -6,6 +6,7 @@ css.textContent=`
 .v16-menu button,.v16-life button,.v16-node{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2)}
 .v16-menu button{min-height:76px;border-radius:16px;font-weight:700}
 .v16-menu button:first-child{grid-column:1/-1;border-color:var(--gold)}
+.v16-menu .v16-new{display:inline-block;margin-inline-start:6px;padding:2px 6px;border-radius:6px;background:var(--gold);color:#171717;font-size:10px;font-weight:900;vertical-align:middle}
 .v16-map{display:flex;flex-direction:column;gap:12px;margin:14px 0}
 .v16-node{width:68%;padding:12px;border-radius:40px;align-self:flex-start}
 .v16-node:nth-child(even){align-self:flex-end}
@@ -23,7 +24,7 @@ document.head.append(css);
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const home=$('home'), hero=home.querySelector('.hero');
-const menu=el('div','v16-menu','<button data-go="map">🗺️ مشوار البطولة</button><button data-go="pen">🥅 ضربات الترجيح</button><button data-go="daily">📅 تحدي اليوم</button><button data-go="review"></button>');
+const menu=el('div','v16-menu','<button data-go="map">🗺️ مشوار البطولة <span class="v16-new">NEW</span></button><button data-go="pen">🥅 ضربات الترجيح <span class="v16-new">NEW</span></button><button data-go="daily">📅 تحدي اليوم <span class="v16-new">NEW</span></button><button data-go="review"></button>');
 const map=el('div','v16-map hidden');
 hero.after(menu,map);
 const hub=$('fqpSeasonHub'); if(hub)$('stages').after(hub);

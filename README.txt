@@ -1,15 +1,18 @@
-FOOTBALL QUIZ PRO 15.0.0 — PLAYER PROGRESSION UPDATE
-=====================================================
+FOOTBALL QUIZ PRO 16.0.1 — REVIEWED HOTFIX
+=================================================
 NEW FEATURES
-- NEW: Player progression hub on the home screen.
-- NEW: XP and calculated player levels based on answered and correct questions.
-- NEW: Live accuracy meter based on total answered questions.
-- NEW: Login streak meter and progress toward a 7-day streak.
-- NEW: Dynamic next-goal guidance based on the player's current progress.
-- NEW: Shortcuts from the progression hub to achievements and daily login rewards.
-- NEW: Visible NEW labels beside newly introduced features.
-- Advanced the PWA shell cache to fqp-shell-v39.
-- Preserved the existing quiz bank, 20 stages, accounts, friend rooms, verified rounds, admin tools, AdSense setup and update prompt.
+- NEW: Tournament map for the 20 stages, showing unlocked stages and earned stars.
+- NEW: Five-shot penalty shootout mode.
+- NEW: Daily challenge with a date-seeded question set and once-per-day completion.
+- NEW: Review mode for previously missed questions.
+- NEW: Three in-round lifelines: remove two answers, swap question, and add 15 seconds.
+- NEW: NEW labels on the v16 gameplay modes.
+FIXES
+- Fixed progress reset so old mistake-review entries and stage stars are cleared too.
+- Updated package description and GitHub upload instructions to v16.0.1.
+- Added app icons to the service-worker precache for better offline availability.
+- Advanced the PWA shell cache to fqp-shell-v42.
+- Preserved the 500-question bank, 20 stages, accounts, friend rooms, verified rounds, admin tools, AdSense setup and update prompt.
 - ZIP contains one top-level Football-Quiz-Pro folder.
 
 FOOTBALL QUIZ PRO 14.2.0 — PWA AUTO-UPDATE
