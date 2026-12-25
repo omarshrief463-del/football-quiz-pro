@@ -478,7 +478,7 @@ const server = http.createServer(async (req, res) => {
       const safePath = route === '/' ? '/index.html' : decodeURIComponent(route);
       const file = path.resolve(ROOT, `.${safePath}`);
       if (!file.startsWith(ROOT + path.sep)) return json(res,403,{error:'Forbidden'});
-      const ext=path.extname(file), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
+      const ext=path.extname(file), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'};
       try { const data=await fs.readFile(file); res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'}); return res.end(data); } catch { return json(res,404,{error:'Not found'}); }
     }
     return json(res,404,{error:'المسار غير موجود'});

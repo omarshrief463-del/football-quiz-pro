@@ -1,5 +1,5 @@
-const CACHE='fqp-shell-v39';
-const FILES=['./index.html','./manifest.webmanifest','./logo.svg','./ads-config.js','./ads.js'];
+const CACHE='fqp-shell-v40';
+const FILES=['./index.html','./manifest.webmanifest','./logo.svg','./icon-192.png','./ads-config.js','./ads.js'];
 
 self.addEventListener('install', event=>{
   event.waitUntil((async()=>{
@@ -41,7 +41,7 @@ self.addEventListener('fetch', event=>{
     return;
   }
 
-  if(['.svg','.webmanifest'].some(ext=>url.pathname.endsWith(ext))){
+  if(['.svg','.png','.webmanifest'].some(ext=>url.pathname.endsWith(ext))){
     event.respondWith((async()=>{
       const cached=await caches.match(request);
       if(cached)return cached;
