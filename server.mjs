@@ -337,11 +337,15 @@ const server = http.createServer(async (req, res) => {
       return json(res,200,{ok:true,wallet:{coins:a.coins,hints:a.hints,streak:a.streak}});
     }
     if (req.method === 'GET' && route === '/api/leaderboard') {
+      const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+      const period = ['weekly','monthly','all'].includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'all';
+      const now = Date.now();
+      const cutoff = period === 'weekly' ? now - 7*24*60*60*1000 : period === 'monthly' ? now - 30*24*60*60*1000 : 0;
       const rows = users.filter(u => u.role !== 'admin' && progress[u.id]?.data?.leaderboardOptIn === true).map(u => {
-        const rounds = secureResults.filter(r => r.userId === u.id);
+        const rounds = secureResults.filter(r => r.userId === u.id && (period === 'all' || (Date.parse(r.finishedAt || '') >= cutoff && Date.parse(r.finishedAt || '') <= now)));
         return { name: u.name, points: rounds.reduce((n,r)=>n+(Number(r.points)||0),0), rounds: rounds.length, bestAccuracy: rounds.reduce((m,r)=>Math.max(m,Number(r.accuracy)||0),0) };
-      }).filter(r => r.rounds > 0).sort((a,b) => b.points-a.points || b.bestAccuracy-a.bestAccuracy).slice(0,50);
-      return json(res,200,{ leaderboard: rows, updatedAt: new Date().toISOString(), ranking: 'verified-rounds-only', storage: pool ? 'postgresql' : 'local-json' });
+      }).filter(r => r.rounds > 0).sort((a,b) => b.points-a.points || b.bestAccuracy-a.bestAccuracy || b.rounds-a.rounds).slice(0,100);
+      return json(res,200,{ leaderboard: rows, period, periodLabel: period === 'weekly' ? 'آخر 7 أيام' : period === 'monthly' ? 'آخر 30 يوماً' : 'كل الأوقات', updatedAt: new Date().toISOString(), ranking: 'verified-rounds-only', storage: pool ? 'postgresql' : 'local-json' });
     }
     if (req.method === 'GET' && route === '/api/profile/verified') {
       const profileUser = sessionUser(req);

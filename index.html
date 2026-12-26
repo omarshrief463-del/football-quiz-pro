@@ -467,7 +467,11 @@ body{scroll-padding-bottom:100px}
 }
 </style>
 
-</head>
+<style id="fqp-v21-2-leaderboard">
+.leaderboard-list .admin-note{background:linear-gradient(110deg,#14233a,#101b2d);border:1px solid #2b405f}
+.leaderboard-list .admin-note:first-child{border-color:#d5ae5b88}
+[data-rank-period]{min-width:0;padding:9px 5px!important;font-size:12px!important}
+</style></head>
 <body><main class="app">
 <header class="top"><div class="brand"><img class="brand-mark" src="logo.svg?v=21.0.3" alt="Football Quiz Pro" style="border-radius:22%"><span>FOOTBALL <b>QUIZ PRO</b><small class="brand-ar">تحدي كرة القدم</small></span></div><div class="top-actions"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">🔊 الصوت يعمل</button></div></header>
 <section id="home">
@@ -549,7 +553,7 @@ body{scroll-padding-bottom:100px}
 <button class="btn hidden" id="next">السؤال التالي ←</button>
 </section>
 <section id="result" class="card hidden result"><div class="big" id="resultEmoji">🏆</div><h2 id="resultTitle">أحسنت!</h2><p id="resultText" class="muted"></p><div class="stats"><div class="stat"><strong id="roundCorrect">0</strong><small>إجابات صحيحة</small></div><div class="stat"><strong id="roundPoints">0</strong><small>نقطة</small></div><div class="stat"><strong id="roundPercent">0%</strong><small>الدقة</small></div></div><button class="btn" id="shareResult" type="button" style="margin-inline-end:8px">شارك نتيجتك</button><button class="btn" id="backHome">العودة للرئيسية</button></section>
-<div class="foot">Football Quiz Pro v21.1.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
+<div class="foot">Football Quiz Pro v21.2.0 · منتج مستقل غير تابع لأي نادٍ أو اتحاد كروي. <span class="legal-links"><button id="privacyBtn">الخصوصية</button> · <button id="termsBtn">الشروط</button> · <button id="aboutBtn">عن المشروع</button> · <button id="installBtn" class="hidden">تثبيت التطبيق</button></span></div>
 <div id="consentBanner" class="consent-banner hidden"><span>نحفظ تقدمك على هذا الجهاز، وعند تسجيل الدخول تتم مزامنته مع الخادم. لا يظهر اسمك في الترتيب العام إلا إذا فعّلت المشاركة بنفسك.</span><button class="btn" id="acceptConsent">موافق</button></div></main>
 <script>
 const BANK = [
@@ -952,7 +956,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     const notice=document.getElementById('fqpUpdateNotice');
     const showNotice=()=>notice?.classList.add('show');
     const hideNotice=()=>notice?.classList.remove('show');
-    const APP_UI_VERSION='21.1.0';
+    const APP_UI_VERSION='21.2.0';
     let registration=null, refreshing=false;
     const updateButton=document.getElementById('fqpManualUpdateBtn');
     const setUpdateStatus=(message)=>{
@@ -974,7 +978,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
         const info=await response.json();
         const serverVersion=String(info.version||'');
         registration=registration||await navigator.serviceWorker.getRegistration();
-        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.1.0',{updateViaCache:'none'});
+        if(!registration) registration=await navigator.serviceWorker.register('./sw.js?build=21.2.0',{updateViaCache:'none'});
         await registration.update();
         if(registration.waiting){
           setUpdateStatus('تم العثور على تحديث '+(serverVersion||'جديد')+'، جاري تطبيقه...');
@@ -1009,7 +1013,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     };
     updateButton?.addEventListener('click',()=>window.fqpManualUpdateCheck());
     try{
-      registration=await navigator.serviceWorker.register('./sw.js?build=21.1.0',{updateViaCache:'none'});
+      registration=await navigator.serviceWorker.register('./sw.js?build=21.2.0',{updateViaCache:'none'});
       if(registration.waiting && navigator.serviceWorker.controller) showNotice();
       registration.addEventListener('updatefound',()=>{
         const worker=registration.installing;
@@ -1117,7 +1121,27 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   const unlocked=items.filter(x=>x[3]).length;
   show(`<h3>🏅 إنجازاتي</h3><p class="muted">فتحت ${unlocked} من ${items.length} إنجازات. واصل اللعب لفتح الباقي.</p><div class="achievement-grid">${items.map(x=>`<div class="achievement-card ${x[3]?'unlocked':'locked'}"><span>${x[0]}</span><b>${safe(x[1])}</b><small>${safe(x[2])}</small><em>${x[3]?'تم الفتح ✓':'مغلق 🔒'}</em></div>`).join('')}</div><h3>📅 مهامك الحالية</h3><div class="admin-note">${Number(d.played)%5}/5 إجابات في طريقك لإكمال جلسة التدريب.</div><div class="admin-note">${Math.min(10,Number(d.correct)||0)}/10 إجابات صحيحة نحو مهمة الدقة.</div><p class="muted">الإنجازات والمهام في هذا الإصدار تجريبية ومحفوظة ضمن تقدم الجهاز/الحساب.</p>`);
  });
- $('leaderboardBtn')?.addEventListener('click',async()=>{show('<h3>🏆 الترتيب العالمي</h3><p>جارٍ تحميل ترتيب اللاعبين...</p>');try{const data=await apiCall('/api/leaderboard');const rows=data.leaderboard||[];const opted=!!accountUser&&load().leaderboardOptIn===true;show(`<h3>🏆 الترتيب العالمي</h3><p class="muted">أفضل 50 لاعباً وافقوا على إظهار اسمهم في الترتيب.</p>${rows.length?`<div class="leaderboard-list">${rows.map((r,i)=>`<div class="admin-note" style="display:flex;justify-content:space-between;gap:12px;margin:7px 0"><b>${i+1}. ${safe(r.name)}</b><span>${Number(r.points).toLocaleString('en')} نقطة · ${Number(r.rounds)} جولة · أفضل دقة ${Number(r.bestAccuracy)}%</span></div>`).join('')}</div>`:'<p>لا يوجد لاعبون مشاركون حتى الآن. يمكنك تفعيل ظهور اسمك بعد تسجيل الدخول.</p>'}${accountUser?`<button class="btn ${opted?'secondary':''}" id="toggleLeaderboardPrivacy">${opted?'إيقاف ظهور اسمي':'مشاركة اسمي في الترتيب'}</button>`:'<p>سجّل الدخول للمشاركة في الترتيب.</p>'}<p class="muted">الترتيب يعتمد فقط على نتائج الجولات التي تحقق منها الخادم. لا تُحتسب نتائج اللعب المحلي.</p>`);$('toggleLeaderboardPrivacy')?.addEventListener('click',async()=>{const d=load();d.leaderboardOptIn=!opted;save(d);if(accountUser){try{await syncProgress();}catch(e){$('notice').textContent='تعذرت مزامنة إعداد الخصوصية؛ حاول مرة أخرى.';return;}}$('notice').textContent=d.leaderboardOptIn?'تم تفعيل ظهور اسمك في الترتيب.':'تم إخفاء اسمك من الترتيب.';$('leaderboardBtn').click();});}catch(e){show(`<h3>تعذر تحميل الترتيب</h3><p>${safe(e.message)}</p>`);}});
+ $('leaderboardBtn')?.addEventListener('click',async(period='all')=>{
+ const labels={weekly:'آخر 7 أيام',monthly:'آخر 30 يوماً',all:'كل الأوقات'};
+ show(`<h3>🏆 ترتيب اللاعبين</h3><p>جارٍ تحميل الترتيب...</p>`);
+ try{
+  const data=await apiCall('/api/leaderboard?period='+period),rows=data.leaderboard||[];
+  const opted=!!accountUser&&load().leaderboardOptIn===true;
+  show(`<h3>🏆 ترتيب اللاعبين</h3>
+   <p class="muted">أفضل 100 لاعب وافقوا على إظهار أسمائهم · النتائج من الجولات الموثقة فقط.</p>
+   <div class="account-quick" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px">
+    <button class="btn ${period==='weekly'?'':'secondary'}" data-rank-period="weekly">أسبوعي</button>
+    <button class="btn ${period==='monthly'?'':'secondary'}" data-rank-period="monthly">شهري</button>
+    <button class="btn ${period==='all'?'':'secondary'}" data-rank-period="all">كلي</button>
+   </div>
+   <p class="muted">الفترة: ${labels[period]}</p>
+   ${rows.length?`<div class="leaderboard-list">${rows.map((r,i)=>`<div class="admin-note" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0;padding:11px;border-radius:12px"><b>${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.'} ${safe(r.name)}</b><span>${Number(r.points).toLocaleString('en')} نقطة<br><small>${Number(r.rounds)} جولة · دقة ${Number(r.bestAccuracy)}%</small></span></div>`).join('')}</div>`:'<p class="muted">لا توجد نتائج في هذه الفترة للاعبين المشاركين حتى الآن.</p>'}
+   ${accountUser?`<button class="btn ${opted?'secondary':''}" id="toggleLeaderboardPrivacy">${opted?'إيقاف ظهور اسمي':'مشاركة اسمي في الترتيب'}</button>`:'<p>سجّل الدخول للمشاركة في الترتيب.</p>'}
+   <p class="muted">المشاركة اختيارية، ولا يظهر اسمك إلا بعد تفعيلها. الترتيب يحتسب نتائج الجولات التي تحقق منها الخادم.</p>`);
+  document.querySelectorAll('[data-rank-period]').forEach(b=>b.addEventListener('click',()=>$('leaderboardBtn').click(b.dataset.rankPeriod)));
+  $('toggleLeaderboardPrivacy')?.addEventListener('click',async()=>{const d=load();d.leaderboardOptIn=!opted;save(d);if(accountUser){try{await syncProgress();}catch(e){$('notice').textContent='تعذرت مزامنة إعداد الخصوصية؛ حاول مرة أخرى.';return;}}$('notice').textContent=d.leaderboardOptIn?'تم تفعيل ظهور اسمك في الترتيب.':'تم إخفاء اسمك من الترتيب.';$('leaderboardBtn').click(period);});
+ }catch(e){show(`<h3>تعذر تحميل الترتيب</h3><p>${safe(e.message)}</p>`);}
+ });
  $('accountBtn')?.addEventListener('click',()=>{
   if(accountUser){show(`<h3>🔐 حساب اللاعب</h3><p>مرحباً <b>${safe(accountUser.name)}</b> · ${safe(accountUser.email)}</p><p>${accountUser.role==='admin'?'مدير':'عضو'}</p>${accountUser.role==='admin'?'<p><a href="/admin.html">فتح لوحة الإدارة ←</a></p>':''}<p>تقدمك محفوظ محلياً وعلى الخادم عند توفر الاتصال.</p><button class="btn secondary" id="syncNow">مزامنة الآن</button> <button class="btn" id="logoutNow">تسجيل الخروج</button><div id="accountMsg" class="toast"></div>`);$('syncNow').onclick=async()=>{try{await syncProgress();$('accountMsg').textContent='تمت المزامنة بنجاح.';}catch(e){$('accountMsg').textContent=e.message;}};$('logoutNow').onclick=async()=>{try{await apiCall('/api/logout',{method:'POST'});accountUser=null;$('notice').textContent='تم تسجيل الخروج. تقدم الجهاز ما زال محفوظاً محلياً.';show('<h3>تم تسجيل الخروج</h3><p>يمكنك اللعب كضيف أو تسجيل الدخول مرة أخرى.</p>');}catch(e){$('accountMsg').textContent=e.message;}};return;}
   show(`<h3>🔐 حساب Football Quiz Pro</h3><p>أنشئ حساباً لمزامنة تقدمك بين الأجهزة. كلمة المرور من 10 إلى 128 حرفاً.</p><input id="authName" type="text" maxlength="40" autocomplete="nickname" placeholder="اسم اللاعب"><input id="authEmail" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="البريد الإلكتروني"><input id="authPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="كلمة المرور (10 أحرف على الأقل)"><div class="row"><button class="btn" id="registerNow">إنشاء حساب</button><button class="btn secondary" id="loginNow">دخول</button></div><div style="display:grid;gap:8px;margin-top:10px"><a class="btn secondary" href="/api/auth/google" style="display:block;text-align:center;text-decoration:none">🌐 المتابعة باستخدام Google</a></div><div id="accountMsg" class="toast"></div><p class="muted">استخدم كلمة مرور فريدة، ولا تستخدم كلمة مرورك الأساسية.</p>`);
@@ -1195,6 +1219,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  const showNotes=()=>{
   if(!panel)return;
   const releases=[
+   {version:'21.2.0',date:'ترتيب اللاعبين',tag:'NEW',title:'ترتيب أسبوعي وشهري وأفضل 100 لاعب',items:['إضافة تبويبات للترتيب الأسبوعي خلال آخر 7 أيام والشهري خلال آخر 30 يوماً والترتيب الكلي.','رفع قائمة الترتيب إلى أفضل 100 لاعب بدلاً من 50.','إظهار المراكز الثلاثة الأولى برموز الميداليات مع النقاط وعدد الجولات وأفضل دقة.','الحفاظ على خيار الخصوصية؛ لا يظهر اسم اللاعب إلا بموافقته، والترتيب يعتمد نتائج الجولات الموثقة فقط.']},
    {version:'21.1.0',date:'مركز بلاغات الأسئلة',tag:'NEW',title:'نظام الإبلاغ ومراجعة جودة الأسئلة',items:['إضافة زر للإبلاغ عن السؤال بعد الإجابة في الجولات العادية والموثقة.','إتاحة أسباب واضحة للبلاغ مع تفاصيل اختيارية من اللاعب.','حفظ البلاغات على الخادم مع منع تكرار البلاغ من الحساب نفسه خلال 24 ساعة وتحديد معدل الإرسال.','إضافة قائمة مراجعة في لوحة الإدارة لتصنيف البلاغات إلى جديدة أو تمت معالجتها أو مرفوضة.']},
    {version:'21.0.4',date:'تنظيم حسابي',tag:'FIX',title:'لوحة تقدم مختصرة وأسهل على الهاتف',items:['تصغير بطاقات المستوى والدقة وسلسلة الدخول لتقليل طول الصفحة.','ترتيب هدفك القادم وكأس الأسبوع في بطاقات أقصر ومتناسقة.','تنظيم أزرار الإنجازات والتحديثات ومكافأة الدخول في شبكة واضحة.','الحفاظ على بيانات التقدم وجميع الأزرار والوظائف الحالية.']},
    {version:'21.0.3',date:'إعادة تصميم الواجهة',tag:'NEW',title:'واجهة رئيسية أنظف وتجربة موبايل أفضل',items:['إعادة تصميم بطاقة البداية والأزرار بشكل أبسط وأقل ازدحاماً.','تحديث بطاقات التصنيفات لتكون أوضح وأكثر اتزاناً على الهاتف.','توحيد شكل الشريط العلوي والتنقل السفلي وتقليل الزوايا والظلال الثقيلة.','تحديث تحميل الشعار لمنع ظهور النسخة القديمة من الذاكرة المؤقتة.']},

@@ -1,3 +1,11 @@
+Football Quiz Pro 21.2.0 — WEEKLY & MONTHLY LEADERBOARD
+
+NEW: Added weekly (rolling 7-day), monthly (rolling 30-day), and all-time leaderboard periods.
+NEW: Top 100 opted-in players are shown with points, verified round count, and best accuracy.
+PRIVACY: Existing explicit leaderboardOptIn consent is required; players can opt out at any time.
+SCORING: Uses server-verified secure-round results only. Local-only quiz results are not counted.
+SAFE: Existing accounts, progress, question reports, payments, AdSense, and database settings retained.
+
 Football Quiz Pro 21.1.0 — SMART QUESTION REPORTS
 
 NEW: Signed-in players can report a question after answering in standard and verified rounds.
