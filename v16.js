@@ -102,12 +102,11 @@ const lifeState=()=>{
   $('hintBtn').disabled=blocked;
   if(noAssist)$('hintBtn').textContent='⚡ بدون مساعدات';
 };
-// Re-check whenever the round label changes. This covers embedded/PWA builds where
-// the base quiz renderer updates the label after the first state pass.
+// Keep the round controls in sync without observing the hint button itself.
+// Observing hintBtn attributes while lifeState() writes its disabled attribute
+// can create a self-triggering MutationObserver loop and freeze the whole app.
 const roundLabelObserver=new MutationObserver(()=>lifeState());
 roundLabelObserver.observe($('roundLabel'),{childList:true,characterData:true,subtree:true});
-new MutationObserver(()=>lifeState()).observe($('hintBtn'),{childList:true,characterData:true,subtree:true,attributes:true});
-new MutationObserver(()=>lifeState()).observe(document.body,{childList:true,subtree:true});
 lifeState();
 function renderHistory(){
   const rows=load().recentRounds||[];

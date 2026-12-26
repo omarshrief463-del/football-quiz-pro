@@ -1,4 +1,4 @@
-Football Quiz Pro 21.2.0 — WEEKLY & MONTHLY LEADERBOARD
+Football Quiz Pro 21.2.2 — DUEL FREEZE, VERSION & UPDATE FIXES
 
 NEW: Added weekly (rolling 7-day), monthly (rolling 30-day), and all-time leaderboard periods.
 NEW: Top 100 opted-in players are shown with points, verified round count, and best accuracy.

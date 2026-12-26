@@ -1,6 +1,6 @@
 {
   "name": "football-quiz-pro",
-  "version": "21.2.1",
+  "version": "21.2.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
   "engines": {
     "node": ">=20"
   },
-  "description": "Football Quiz Pro 21.2.1: 1v1 duel freeze fix",
+  "description": "Football Quiz Pro 21.2.2: duel freeze, version display and reliable updates",
   "dependencies": {
     "pg": "^8.16.3"
   }
