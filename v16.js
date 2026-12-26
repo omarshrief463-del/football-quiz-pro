@@ -25,7 +25,7 @@ document.head.append(css);
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const home=$('home'), hero=home.querySelector('.hero');
-const menu=el('div','v16-menu','<button data-go="map">🗺️ مشوار البطولة</button><button data-go="pen">🥅 ضربات الترجيح</button><button data-go="daily">📅 تحدي اليوم</button><button data-go="review"></button><button data-go="duel">⚔️ مواجهة 1 ضد 1</button><button data-go="history">📚 سجل الجولات</button><button data-go="weekly">🏆 بطولة الأسبوع <span class="v16-new">NEW</span></button>');
+const menu=el('div','v16-menu','<button data-go="map">🗺️ مشوار البطولة</button><button data-go="pen">🥅 ضربات الترجيح</button><button data-go="daily">📅 تحدي اليوم</button><button data-go="review"></button><button data-go="history">📚 سجل الجولات</button><button data-go="weekly">🏆 بطولة الأسبوع <span class="v16-new">NEW</span></button>');
 const map=el('div','v16-map hidden');
 const historyPanel=el('section','card hidden'); historyPanel.style.margin='14px 0';
 const weeklyPanel=el('section','card hidden'); weeklyPanel.style.margin='14px 0';
@@ -36,7 +36,7 @@ const noAssistBadge=el('span','new-tag hidden','قفل المساعدات');
 $('roundLabel').after(noAssistBadge);
 const shots=el('div','v16-shots');
 $('answers').before(shots); $('answers').after(life);
-let round=null, used={}, kicks=[], duelScores=[0,0], duelTurn=0;
+let round=null, used={}, kicks=[];
 const weekId=()=>{const d=new Date(),day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day);return d.toISOString().slice(0,10);};
 const weeklyQuestions=()=>{const key=weekId();const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};return [...BANK].sort((a,b)=>hash(key+'|'+a.q)-hash(key+'|'+b.q)).slice(0,10);};
 function renderWeekly(){const d=load(),key=weekId(),rows=Array.isArray(d.weeklyTournamentHistory)?d.weeklyTournamentHistory:[],best=rows.find(x=>x.week===key);weeklyPanel.innerHTML=`<h3>🏆 بطولة الأسبوع <span class="v16-new">NEW</span></h3><p class="muted">10 أسئلة موحّدة لكل اللاعبين خلال الأسبوع. تُحفظ نتيجتك وأفضل محاولة على هذا الجهاز. الترتيب العالمي العام موجود في زر الترتيب العالمي ويعتمد على الجولات الموثقة بالخادم.</p><div class="admin-tile"><b>أسبوع يبدأ ${key}</b><span>أفضل نتيجة: ${best?best.correct+'/10':'لم تشارك بعد'} · المحاولات: ${best?.attempts||0}</span><span>شارة البطولة: ${best?.badge||'لم تُكتسب بعد'}</span></div><button class="btn" id="fqpStartWeekly" type="button">ابدأ بطولة الأسبوع</button><h4>سجل البطولات السابقة</h4>${rows.length?rows.slice(0,8).map(x=>`<div class="admin-tile" style="margin:7px 0"><b>${x.week}</b><span>${x.correct}/10 صحيحة · ${x.badge||'مشاركة'}</span></div>`).join(''):'<p class="muted">ستظهر نتائجك السابقة هنا بعد إكمال أول بطولة.</p>'}`;weeklyPanel.querySelector('#fqpStartWeekly')?.addEventListener('click',()=>custom('weekly',weeklyQuestions()));}
@@ -67,28 +67,13 @@ menu.onclick=e=>{
     const list=shuffle(reviewPool()).slice(0,10);
     if(list.length)custom('review',list);else $('notice').textContent='مفيش أخطاء للمراجعة دلوقتي.';
   }
-  if(go==='duel'){
-    try{
-      if(typeof BANK==='undefined'||!Array.isArray(BANK))throw new Error('بنك الأسئلة غير متاح حالياً.');
-      const pool=BANK.filter(q=>q&&Array.isArray(q.a)&&q.a.length>=2&&Number.isInteger(q.k)&&q.k>=0&&q.k<q.a.length&&typeof q.q==='string'&&q.q.trim());
-      if(pool.length<10)throw new Error('عدد الأسئلة المتاحة غير كافٍ لبدء المواجهة.');
-      const picked=pool.slice();
-      for(let i=picked.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[picked[i],picked[j]]=[picked[j],picked[i]];}
-      duelScores=[0,0];duelTurn=0;
-      custom('duel',picked.slice(0,10));
-    }catch(err){
-      console.error('تعذر بدء مواجهة 1 ضد 1:',err);
-      $('notice').textContent=err.message||'حصلت مشكلة أثناء بدء المواجهة. حاول مرة أخرى.';
-      $('notice').classList.remove('hidden');
-    }
-  }
   if(go==='history'){renderHistory();historyPanel.classList.toggle('hidden');historyPanel.scrollIntoView({behavior:'smooth',block:'nearest'});}
   if(go==='weekly'){renderWeekly();weeklyPanel.classList.toggle('hidden');weeklyPanel.scrollIntoView({behavior:'smooth',block:'nearest'});}
 };
 const isNoAssistRound=()=>mode==='blitz' || /تحدي السرعة|بدون مساعدات/.test(($('roundLabel').textContent||'')+' '+($('hintBtn').textContent||''));
 const lifeState=()=>{
   const noAssist=isNoAssistRound();
-  const blocked=noAssist||mode==='pen'||mode==='duel'||secureMode;
+  const blocked=noAssist||mode==='pen'||secureMode;
   life.hidden=blocked; life.inert=blocked;
   life.setAttribute('aria-hidden',String(blocked));
   life.style.setProperty('display',blocked?'none':'flex','important');
@@ -117,7 +102,6 @@ showQuestion=function(){
   if(round!==questions){round=questions;used={};}
   baseShow();
   if(mode==='pen'){seconds=8;$('time').textContent=seconds;$('roundLabel').textContent=`ضربة ${index+1} / 5`;}
-  if(mode==='duel')$('roundLabel').textContent=`⚔️ مواجهة 1 ضد 1 · دور اللاعب ${duelTurn+1} · السؤال ${index+1}/10`;
   shots.textContent=mode==='pen'?[0,1,2,3,4].map(i=>kicks[i]||'⚪').join(''):'';
   lifeState();
 };
@@ -139,8 +123,6 @@ choose=function(i){
   if(secureMode||answered)return baseChoose(i);
   const q=questions[index];
   baseChoose(i);
-  const answeredDuelTurn=duelTurn;
-  if(mode==='duel'&&i===q.k)duelScores[answeredDuelTurn]++;
   const d=load(), wrong=new Set(d.wrong||[]);
   i===q.k?wrong.delete(q.q):wrong.add(q.q);
   d.wrong=[...wrong];save(d);
@@ -149,8 +131,6 @@ choose=function(i){
     shots.textContent=[0,1,2,3,4].map(n=>kicks[n]||'⚪').join('');
     $('feedback').textContent=(i===q.k?'جووول! ':'ضاعت الضربة. ')+(i===q.k?'':`الإجابة: ${q.a[q.k]}`);
   }
-  if(mode==='duel')$('feedback').textContent+=(i===q.k?' · نقطة للاعب '+(answeredDuelTurn+1):' · لم تُحتسب نقطة للاعب '+(answeredDuelTurn+1));
-  if(mode==='duel'&&index<questions.length-1){duelTurn=1-answeredDuelTurn;$('roundLabel').textContent=`⚔️ مواجهة 1 ضد 1 · دور اللاعب ${duelTurn+1} · السؤال ${index+1}/10`;}
   lifeState();
 };
 const baseFinish=finish;
@@ -159,9 +139,8 @@ finish=function(){
   const finishedMode=mode, finishedCorrect=correct, finishedTotal=questions.length, finishedScore=score;
   baseFinish();
   const dHist=load();dHist.recentRounds=Array.isArray(dHist.recentRounds)?dHist.recentRounds:[];
-  const modeNames={blitz:'تحدي السرعة',daily:'تحدي اليوم',pen:'ضربات الترجيح',review:'مراجعة الأخطاء',duel:'مواجهة 1 ضد 1',weekly:'بطولة الأسبوع'};
+  const modeNames={blitz:'تحدي السرعة',daily:'تحدي اليوم',pen:'ضربات الترجيح',review:'مراجعة الأخطاء',weekly:'بطولة الأسبوع'};
   dHist.recentRounds.unshift({label:modeNames[finishedMode]||(stage?'المرحلة '+stage:'جولة عادية'),correct:finishedCorrect,total:finishedTotal,score:finishedScore,date:new Date().toLocaleDateString('ar-EG')});dHist.recentRounds=dHist.recentRounds.slice(0,10);save(dHist);
-  if(finishedMode==='duel'){$('resultTitle').textContent=duelScores[0]===duelScores[1]?'تعادل مثير!':duelScores[0]>duelScores[1]?'اللاعب الأول فاز!':'اللاعب الثاني فاز!';$('resultText').textContent=`نتيجة المواجهة: اللاعب الأول ${duelScores[0]} – ${duelScores[1]} اللاعب الثاني. كل لاعب جاوب 5 أسئلة.`;}
   if(finishedMode==='weekly'){const d=load(),key=weekId();d.weeklyTournamentHistory=Array.isArray(d.weeklyTournamentHistory)?d.weeklyTournamentHistory:[];let entry=d.weeklyTournamentHistory.find(x=>x.week===key);const previous=entry?.correct||0;const badge=finishedCorrect>=9?'🏆 بطل الأسبوع':finishedCorrect>=7?'🥇 نجم الأسبوع':finishedCorrect>=5?'🥈 مشارك متميز':'مشارك';if(!entry){entry={week:key,correct:finishedCorrect,attempts:1,badge};d.weeklyTournamentHistory.unshift(entry);}else{entry.attempts=(entry.attempts||0)+1;if(finishedCorrect>previous){entry.correct=finishedCorrect;entry.badge=badge;}}d.weeklyTournamentHistory=d.weeklyTournamentHistory.slice(0,12);save(d);$('resultTitle').textContent=finishedCorrect>=9?'🏆 بطل الأسبوع!':finishedCorrect>=7?'🥇 أداء رائع!':'انتهت بطولة الأسبوع';$('resultText').textContent=`نتيجتك ${finishedCorrect}/10. أفضل نتيجة لك هذا الأسبوع: ${entry.correct}/10. ${entry.badge}. النتيجة محفوظة على هذا الجهاز.`;}
   if(stage){
     const s=ratio>=.9?3:ratio>=.8?2:ratio>=.7?1:0, d=load();
