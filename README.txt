@@ -1,4 +1,4 @@
-Football Quiz Pro 21.2.3 — REMOVE 1V1 DUEL MODE
+Football Quiz Pro 21.2.4 — REMOVE 1V1 DUEL MODE AND CACHE FIX
 
 NEW: Added weekly (rolling 7-day), monthly (rolling 30-day), and all-time leaderboard periods.
 NEW: Top 100 opted-in players are shown with points, verified round count, and best accuracy.
