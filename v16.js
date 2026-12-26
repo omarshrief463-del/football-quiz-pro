@@ -67,7 +67,21 @@ menu.onclick=e=>{
     const list=shuffle(reviewPool()).slice(0,10);
     if(list.length)custom('review',list);else $('notice').textContent='مفيش أخطاء للمراجعة دلوقتي.';
   }
-  if(go==='duel'){duelScores=[0,0];duelTurn=0;custom('duel',shuffle(BANK.slice()).slice(0,10));}
+  if(go==='duel'){
+    try{
+      if(typeof BANK==='undefined'||!Array.isArray(BANK))throw new Error('بنك الأسئلة غير متاح حالياً.');
+      const pool=BANK.filter(q=>q&&Array.isArray(q.a)&&q.a.length>=2&&Number.isInteger(q.k)&&q.k>=0&&q.k<q.a.length&&typeof q.q==='string'&&q.q.trim());
+      if(pool.length<10)throw new Error('عدد الأسئلة المتاحة غير كافٍ لبدء المواجهة.');
+      const picked=pool.slice();
+      for(let i=picked.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[picked[i],picked[j]]=[picked[j],picked[i]];}
+      duelScores=[0,0];duelTurn=0;
+      custom('duel',picked.slice(0,10));
+    }catch(err){
+      console.error('تعذر بدء مواجهة 1 ضد 1:',err);
+      $('notice').textContent=err.message||'حصلت مشكلة أثناء بدء المواجهة. حاول مرة أخرى.';
+      $('notice').classList.remove('hidden');
+    }
+  }
   if(go==='history'){renderHistory();historyPanel.classList.toggle('hidden');historyPanel.scrollIntoView({behavior:'smooth',block:'nearest'});}
   if(go==='weekly'){renderWeekly();weeklyPanel.classList.toggle('hidden');weeklyPanel.scrollIntoView({behavior:'smooth',block:'nearest'});}
 };
@@ -126,7 +140,8 @@ choose=function(i){
   if(secureMode||answered)return baseChoose(i);
   const q=questions[index];
   baseChoose(i);
-  if(mode==='duel'&&i===q.k)duelScores[duelTurn]++;
+  const answeredDuelTurn=duelTurn;
+  if(mode==='duel'&&i===q.k)duelScores[answeredDuelTurn]++;
   const d=load(), wrong=new Set(d.wrong||[]);
   i===q.k?wrong.delete(q.q):wrong.add(q.q);
   d.wrong=[...wrong];save(d);
@@ -135,8 +150,8 @@ choose=function(i){
     shots.textContent=[0,1,2,3,4].map(n=>kicks[n]||'⚪').join('');
     $('feedback').textContent=(i===q.k?'جووول! ':'ضاعت الضربة. ')+(i===q.k?'':`الإجابة: ${q.a[q.k]}`);
   }
-  if(mode==='duel')$('feedback').textContent+=(i===q.k?' · نقطة للاعب '+(duelTurn+1):' · لم تُحتسب نقطة للاعب '+(duelTurn+1));
-  if(mode==='duel'&&index<questions.length-1){duelTurn=1-duelTurn;$('roundLabel').textContent=`⚔️ مواجهة 1 ضد 1 · دور اللاعب ${duelTurn+1} · السؤال ${index+1}/10`;}
+  if(mode==='duel')$('feedback').textContent+=(i===q.k?' · نقطة للاعب '+(answeredDuelTurn+1):' · لم تُحتسب نقطة للاعب '+(answeredDuelTurn+1));
+  if(mode==='duel'&&index<questions.length-1){duelTurn=1-answeredDuelTurn;$('roundLabel').textContent=`⚔️ مواجهة 1 ضد 1 · دور اللاعب ${duelTurn+1} · السؤال ${index+1}/10`;}
   lifeState();
 };
 const baseFinish=finish;

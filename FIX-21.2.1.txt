@@ -1,0 +1,9 @@
+Football Quiz Pro 21.2.1 – 1v1 Duel Fix
+
+- Made 1v1 question selection use a bounded Fisher–Yates shuffle.
+- Added validation and a visible error message if the question bank is unavailable or incomplete.
+- Prevented the duel mode from making a wallet-state network request on every question.
+- Corrected player-turn scoring/feedback so each answer is attributed to the player who answered.
+- Bumped the service-worker cache version so the updated duel script is delivered after deployment.
+
+All existing files, app settings, database configuration, payment configuration, and ad configuration are preserved.
