@@ -114,3 +114,12 @@ Rooms support up to 8 players, 10 questions, and a 45-second per-question timeou
 \nCommercial note (11.0): no checkout, subscription API, ad SDK or paid entitlement endpoint is implemented. The Pro interest control is stored only in this browser localStorage. Do not treat it as a lead, order or payment.\n
 
 11.1 ADS: Web AdSense placements are configured in ads-config.js. They are disabled by default and make no requests without valid publisher and slot IDs. Native Android AdMob SDK is not included in this PWA project.
+
+
+Question reports (v21.1.0)
+- POST /api/question-reports (signed-in users): {questionText, questionId?, category, source, reason, details?}
+- Accepted reasons: إجابة خاطئة، السؤال مكرر، صياغة غير واضحة، معلومة قديمة، سبب آخر.
+- Duplicate reports for the same user/question are blocked for 24 hours; each user is limited to five reports per hour.
+- GET /api/admin/question-reports (admin): returns report queue and status counts.
+- PATCH /api/admin/question-reports/:id (admin): {status: "new"|"resolved"|"rejected", adminNote?}.
+- Reports are stored in data/question-reports.json in local mode or in the existing fqp_state JSONB payload when PostgreSQL is enabled.

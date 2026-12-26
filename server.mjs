@@ -64,7 +64,7 @@ if (pool) {
   const result = await pool.query('SELECT payload FROM fqp_state WHERE id=1');
   dbState = result.rows[0]?.payload || null;
   if (!dbState) {
-    dbState = { users: await readJson('users.json', []), questions: await readJson('questions.json', []), progress: await readJson('progress.json', {}), secureResults: await readJson('secure-results.json', []), economy: await readJson('economy.json', {}), payments: await readJson('payments.json', {orders:{},events:[],processedTransactions:{}}) };
+    dbState = { users: await readJson('users.json', []), questions: await readJson('questions.json', []), progress: await readJson('progress.json', {}), secureResults: await readJson('secure-results.json', []), economy: await readJson('economy.json', {}), payments: await readJson('payments.json', {orders:{},events:[],processedTransactions:{}}), questionReports: await readJson('question-reports.json', []) };
     await pool.query('INSERT INTO fqp_state(id,payload) VALUES(1,$1::jsonb) ON CONFLICT(id) DO NOTHING',[JSON.stringify(dbState)]);
   }
   console.log('PostgreSQL storage enabled.');
@@ -72,7 +72,7 @@ if (pool) {
 async function persistState() {
   if (!pool) return;
   // One serialized write lane prevents simultaneous API requests from persisting stale snapshots.
-  dbState = { users, questions, progress, secureResults, economy, payments: paymentStore };
+  dbState = { users, questions, progress, secureResults, economy, payments: paymentStore, questionReports };
   await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]);
 }
 async function writeJson(name, value) {
@@ -109,11 +109,13 @@ const secureResults = Array.isArray(secureResultsRaw) ? secureResultsRaw : [];
 const economy = isRecord(economyRaw) ? economyRaw : {};
 const paymentStore = dbState?.payments && typeof dbState.payments === 'object' ? dbState.payments : await readJson('payments.json', {orders:{},events:[],processedTransactions:{}});
 paymentStore.orders ||= {}; paymentStore.events ||= []; paymentStore.processedTransactions ||= {};
+const questionReportsRaw = dbState?.questionReports ?? await readJson('question-reports.json', []);
+const questionReports = Array.isArray(questionReportsRaw) ? questionReportsRaw : [];
 let paymentWebhookQueue = Promise.resolve();
 const PAYMOB_BASE=(process.env.PAYMOB_BASE_URL||'https://accept.paymob.com').replace(/\/$/,'');
 const PAID_PLANS={starter:{monthly:39,annual:399,rank:1},pro:{monthly:79,annual:799,rank:2},elite:{monthly:149,annual:1499,rank:3},family:{monthly:229,annual:2299,rank:4}};
-async function savePaymentStore(){ if(pool){ dbState={users,questions,progress,secureResults,economy,payments:paymentStore}; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(dbState)]); return; } const f=path.join(DATA,'payments.json'),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(paymentStore,null,2),{mode:0o600});await fs.rename(tmp,f); }
-async function savePurchaseState(){ if(pool){ dbState={users,questions,progress,secureResults,economy,payments:paymentStore}; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(dbState)]); return; } const writes=[['economy.json',economy],['payments.json',paymentStore]]; for(const [name,value] of writes){const f=path.join(DATA,name),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(value,null,2),{mode:0o600});await fs.rename(tmp,f);} }
+async function savePaymentStore(){ if(pool){ dbState={users,questions,progress,secureResults,economy,payments:paymentStore,questionReports}; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(dbState)]); return; } const f=path.join(DATA,'payments.json'),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(paymentStore,null,2),{mode:0o600});await fs.rename(tmp,f); }
+async function savePurchaseState(){ if(pool){ dbState={users,questions,progress,secureResults,economy,payments:paymentStore,questionReports}; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',[JSON.stringify(dbState)]); return; } const writes=[['economy.json',economy],['payments.json',paymentStore]]; for(const [name,value] of writes){const f=path.join(DATA,name),tmp=f+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify(value,null,2),{mode:0o600});await fs.rename(tmp,f);} }
 function validPaymobHmac(obj,received){
  const vals=[obj.amount_cents,obj.created_at,obj.currency,obj.error_occured,obj.has_parent_transaction,obj.id,obj.integration_id,obj.is_3d_secure,obj.is_auth,obj.is_capture,obj.is_refunded,obj.is_standalone_payment,obj.is_voided,obj.order?.id,obj.owner,obj.pending,obj.source_data?.pan,obj.source_data?.sub_type,obj.source_data?.type,obj.success];
  if(!process.env.PAYMOB_HMAC_SECRET||!received||vals.some(v=>v===undefined))return false;
@@ -143,7 +145,7 @@ async function saveEconomy() {
   let release; economyQueue = new Promise(resolve => { release = resolve; });
   await previous;
   try {
-    if (pool) { dbState = { users, questions, progress, secureResults, economy, payments: paymentStore }; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]); }
+    if (pool) { dbState = { users, questions, progress, secureResults, economy, payments: paymentStore, questionReports }; await pool.query('INSERT INTO fqp_state(id,payload,updated_at) VALUES(1,$1::jsonb,NOW()) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()', [JSON.stringify(dbState)]); }
     else { const target=path.join(DATA,'economy.json'), tmp=`${target}.${process.pid}.${crypto.randomUUID()}.tmp`; await fs.writeFile(tmp,JSON.stringify(economy,null,2),{mode:0o600}); await fs.rename(tmp,target); }
   } finally { release(); }
 }
@@ -688,7 +690,40 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req); if (!b.progress || typeof b.progress !== 'object' || JSON.stringify(b.progress).length > 20000) return json(res,400,{error:'بيانات التقدم غير صالحة'});
       progress[user.id] = { data: b.progress, updatedAt: new Date().toISOString() }; await writeJson('progress.json', progress); return json(res,200,{ok:true,updatedAt:progress[user.id].updatedAt});
     }
+    if (route === '/api/question-reports' && req.method === 'POST') {
+      if (!requireAuth(user,res)) return;
+      if (!rateLimit(req, `question-report:${user.id}`, 5, 60 * 60 * 1000)) return json(res,429,{error:'وصلت للحد المسموح من البلاغات مؤقتاً. حاول لاحقاً.'});
+      const b=await body(req), questionText=clean(b.questionText,500), category=clean(b.category,80)||'عام';
+      const reasons=['إجابة خاطئة','السؤال مكرر','صياغة غير واضحة','معلومة قديمة','سبب آخر'];
+      const reason=reasons.includes(b.reason)?b.reason:'سبب آخر';
+      const source=['عادي','موثقة'].includes(b.source)?b.source:'عادي';
+      if(questionText.length<8) return json(res,400,{error:'تعذر تحديد السؤال المطلوب الإبلاغ عنه.'});
+      const duplicate=questionReports.find(r=>r.userId===user.id&&r.questionText===questionText&&Date.now()-Date.parse(r.createdAt)<24*60*60*1000);
+      if(duplicate) return json(res,409,{error:'أرسلت بلاغاً عن هذا السؤال بالفعل خلال آخر 24 ساعة.'});
+      const report={id:crypto.randomUUID(),userId:user.id,userName:clean(user.name||user.username||user.email,100),questionId:clean(b.questionId,100),questionText,category,reason,details:clean(b.details,500),source,status:'new',createdAt:new Date().toISOString(),reviewedAt:null,reviewedBy:null,adminNote:''};
+      questionReports.unshift(report);
+      if(questionReports.length>5000) questionReports.length=5000;
+      await writeJson('question-reports.json',questionReports);
+      return json(res,201,{ok:true,reportId:report.id});
+    }
     if (route === '/api/admin/overview' && req.method === 'GET') { if (!requireAdmin(user,res)) return; return json(res,200,{ users:users.length, admins:users.filter(u=>u.role==='admin').length, questions:questions.length, progressRecords:Object.keys(progress).length }); }
+    if (route === '/api/admin/question-reports' && req.method === 'GET') {
+      if (!requireAdmin(user,res)) return;
+      const counts={new:0,resolved:0,rejected:0};
+      for(const r of questionReports){if(counts[r.status]!==undefined)counts[r.status]++;}
+      return json(res,200,{reports:questionReports.slice(0,500),counts,total:questionReports.length});
+    }
+    const reportMatch=route.match(/^\/api\/admin\/question-reports\/([a-f0-9-]+)$/i);
+    if(reportMatch && req.method==='PATCH'){
+      if(!requireAdmin(user,res)) return;
+      const item=questionReports.find(r=>r.id===reportMatch[1]);
+      if(!item)return json(res,404,{error:'البلاغ غير موجود'});
+      const b=await body(req), status=['new','resolved','rejected'].includes(b.status)?b.status:null;
+      if(!status)return json(res,400,{error:'حالة المراجعة غير صالحة'});
+      item.status=status;item.adminNote=clean(b.adminNote,500);item.reviewedAt=status==='new'?null:new Date().toISOString();item.reviewedBy=user.id;
+      await writeJson('question-reports.json',questionReports);
+      return json(res,200,{ok:true,report:item});
+    }
     if (route === '/api/admin/questions' && req.method === 'GET') { if (!requireAdmin(user,res)) return; return json(res,200,{questions}); }
     if (route === '/api/admin/questions' && req.method === 'POST') {
       if (!requireAdmin(user,res)) return; const b=await body(req), q=clean(b.question,500), options=Array.isArray(b.options)?b.options.slice(0,6).map(x=>clean(x,160)):[], answer=Number(b.answer);

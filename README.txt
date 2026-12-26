@@ -1,3 +1,12 @@
+Football Quiz Pro 21.1.0 — SMART QUESTION REPORTS
+
+NEW: Signed-in players can report a question after answering in standard and verified rounds.
+NEW: Report reasons include incorrect answer, duplicate, unclear wording, outdated information, and other.
+SAFEGUARDS: Auth required, per-user rate limit, duplicate report protection for the same question within 24 hours, bounded report storage.
+ADMIN: New moderation queue in admin.html with counts and actions to resolve, reject, or reopen reports.
+STORAGE: Reports persist to question-reports.json in local mode and the existing PostgreSQL JSONB state when DATABASE_URL is configured.
+SAFE: Existing questions, accounts, progress, Google login, payment settings, AdSense, and game flows retained.
+
 Football Quiz Pro 21.0.4 — COMPACT ACCOUNT DASHBOARD
 
 UI: Reduced the height and padding of player level, accuracy, streak, next-goal, weekly-cup, and action cards.
